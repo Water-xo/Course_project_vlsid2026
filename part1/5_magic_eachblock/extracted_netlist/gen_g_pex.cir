@@ -1,0 +1,10 @@
+* extracted (post-layout) netlist of gen_g, produced by make_pex.py from Magic output
+.subckt gen_g a b g
+M1000 a_25_83# a Vdd Vdd CMOSP W=2.7e-06 L=1.8e-07 AD=4.374e-12 PD=1.404e-05 AS=7.29e-12 PS=2.286e-05
+M1001 a_25_83# b Vdd Vdd CMOSP W=2.7e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1002 g a_25_83# Vdd Vdd CMOSP W=3.6e-06 L=1.8e-07 AD=2.916e-12 PD=8.82e-06 AS=0 PS=0
+M1003 a_25_83# a a_64_10# Gnd CMOSN W=1.8e-06 L=1.8e-07 AD=1.458e-12 PD=5.22e-06 AS=2.916e-12 PS=1.044e-05
+M1004 a_64_10# b Gnd Gnd CMOSN W=1.8e-06 L=1.8e-07 AD=0 PD=0 AS=2.916e-12 PS=1.044e-05
+M1005 g a_25_83# Gnd Gnd CMOSN W=1.8e-06 L=1.8e-07 AD=1.458e-12 PD=5.22e-06 AS=0 PS=0
+C0 Vdd 0 11.03fF
+.ends gen_g

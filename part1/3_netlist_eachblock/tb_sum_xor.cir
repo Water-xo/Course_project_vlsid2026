@@ -1,0 +1,68 @@
+* tb_sum_xor.cir : S = P xor C  (Fork(1) on P, Fork(2) on C, pass-NMOS XOR, inverter, keeper).
+* States (P,C) held 2 ns: 00 01 11 10 00 10 11 01 -> expected S = 0 1 0 1 0 1 0 1.  Sampled 1.8 ns into each state.
+* Load = output-DFF D input (PMOS 1.8u, NMOS 0.9u).
+.include TSMC_180nm.txt
+* ---- cells used by this testbench (embedded, no external library needed) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.subckt inv in out wn=0.9u
+Mp out in vdd vdd CMOSP W={2*wn} L={Lc} AD={(2*wn)*ldif} AS={(2*wn)*ldif} PD={2*((2*wn)+ldif)} PS={2*((2*wn)+ldif)}
+Mn out in 0 0 CMOSN W={wn} L={Lc} AD={(wn)*ldif} AS={(wn)*ldif} PD={2*((wn)+ldif)} PS={2*((wn)+ldif)}
+.ends inv
+.subckt fork x xt xb wa=1.8u wb=0.9u
+Xa x m inv wn={wa}
+Xb m xt inv wn={wb}
+Xc x xb inv wn={wa}
+.ends fork
+.subckt sum_xor p c s
+* Fork(1) on P (4W/2W, 4W/2W) -> pt, pb ; Fork(2) on C (4W/2W, 2W/W) -> ct, cb
+Xfp p pt pb fork wa={2*wbase} wb={2*wbase}
+Xfc c ct cb fork wa={2*wbase} wb={wbase}
+Mpa pt ct x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mpb pb cb x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mip s x vdd vdd CMOSP W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Min s x 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mkp x s vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+.ends sum_xor
+* ---- end of cells ----
+Vdd vdd 0 1.8
+.param wbase=0.9u
+Vp p 0 pwl(0 0.0 4.000n 0.0 4.050n 1.8 8.000n 1.8 8.050n 0.0 10.000n 0.0 10.050n 1.8 14.000n 1.8 14.050n 0.0)
+Vc c 0 pwl(0 0.0 2.000n 0.0 2.050n 1.8 6.000n 1.8 6.050n 0.0 12.000n 0.0 12.050n 1.8)
+Xs p c s sum_xor
+Mldp vdd s vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mldn 0 s 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+.tran 5p 16n
+
+.control
+run
+meas tran chk1 find v(s) at=1.8n
+meas tran chk2 find v(s) at=3.8n
+meas tran chk3 find v(s) at=5.8n
+meas tran chk4 find v(s) at=7.8n
+meas tran chk5 find v(s) at=9.8n
+meas tran chk6 find v(s) at=11.8n
+meas tran chk7 find v(s) at=13.8n
+meas tran chk8 find v(s) at=15.8n
+let etmp = abs(chk1 - 0.0)
+let emax = etmp
+let etmp = abs(chk2 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk3 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk4 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk5 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk6 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk7 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk8 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== SUM XOR : MAX_ERROR_V = $&emax   (PASS if below 0.3) =====
+set curplottitle="dhruv_thakur_2025102025_sum"
+plot v(p) v(c)+2 v(s)+4
+.endc
+.end

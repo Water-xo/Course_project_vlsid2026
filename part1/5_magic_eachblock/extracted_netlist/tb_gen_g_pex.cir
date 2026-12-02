@@ -1,0 +1,51 @@
+* [POST-LAYOUT] tb_gen_g.cir : G = A.B  (NAND + inverter).  All four input combinations and every single-input transition.
+* States (A,B) held 2 ns each: 00 01 11 10 00 10 11 01  ->  expected G = 0 0 1 0 0 0 1 0.  Sampled 1.8 ns into each state.
+* Load = the G0 transistors of C1..C4 (4 x 1.35u) as one gate + 3 fF wire.
+.include TSMC_180nm.txt
+* ---- cells used by this testbench (embedded, no external library needed) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+* gen_g replaced by the extracted layout netlist
+.include gen_g_pex.cir
+* ---- end of cells ----
+Vdd vdd 0 1.8
+.param wbase=0.9u
+Va a 0 pwl(0 0.0 4.000n 0.0 4.050n 1.8 8.000n 1.8 8.050n 0.0 10.000n 0.0 10.050n 1.8 14.000n 1.8 14.050n 0.0)
+Vb b 0 pwl(0 0.0 2.000n 0.0 2.050n 1.8 6.000n 1.8 6.050n 0.0 12.000n 0.0 12.050n 1.8)
+Xg a b g gen_g
+Mgl 0 g 0 0 CMOSN W={4*1.5*wbase} L={Lc} AD={(4*1.5*wbase)*ldif} AS={(4*1.5*wbase)*ldif} PD={2*((4*1.5*wbase)+ldif)} PS={2*((4*1.5*wbase)+ldif)}
+Cw g 0 3f
+.tran 5p 16n
+
+.control
+run
+meas tran chk1 find v(g) at=1.8n
+meas tran chk2 find v(g) at=3.8n
+meas tran chk3 find v(g) at=5.8n
+meas tran chk4 find v(g) at=7.8n
+meas tran chk5 find v(g) at=9.8n
+meas tran chk6 find v(g) at=11.8n
+meas tran chk7 find v(g) at=13.8n
+meas tran chk8 find v(g) at=15.8n
+let etmp = abs(chk1 - 0.0)
+let emax = etmp
+let etmp = abs(chk2 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk3 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk4 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk5 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk6 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk7 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk8 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== G gen : MAX_ERROR_V = $&emax   (PASS if below 0.3) =====
+set curplottitle="dhruv_thakur_2025102025_G_gen"
+plot v(a) v(b)+2 v(g)+4
+.endc
+.end

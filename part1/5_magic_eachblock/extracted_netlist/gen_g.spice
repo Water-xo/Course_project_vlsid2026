@@ -1,0 +1,17 @@
+* SPICE3 file created from gen_g.ext - technology: scmos
+
+.option scale=0.09u
+
+M1000 a_25_83# a Vdd Vdd pfet w=30 l=2
++  ad=540 pd=156 as=900 ps=254
+M1001 a_25_83# b Vdd Vdd pfet w=30 l=2
++  ad=0 pd=0 as=0 ps=0
+M1002 g a_25_83# Vdd Vdd pfet w=40 l=2
++  ad=360 pd=98 as=0 ps=0
+M1003 a_25_83# a a_64_10# Gnd nfet w=20 l=2
++  ad=180 pd=58 as=360 ps=116
+M1004 a_64_10# b Gnd Gnd nfet w=20 l=2
++  ad=0 pd=0 as=360 ps=116
+M1005 g a_25_83# Gnd Gnd nfet w=20 l=2
++  ad=180 pd=58 as=0 ps=0
+C0 Vdd 0 11.03fF

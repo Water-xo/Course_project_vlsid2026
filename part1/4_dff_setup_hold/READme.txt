@@ -1,0 +1,1 @@
+when you run these files ,these give several inputs at different times relative to the clock edge , therefore by inspecting which inputs passes and which not ,we get the t_setup and t_hold from the closest input to pass or not pass (depending upon t_setup or t_hold).

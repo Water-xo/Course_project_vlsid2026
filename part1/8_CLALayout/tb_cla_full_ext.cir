@@ -1,0 +1,189 @@
+* tb_cla_full_pex.cir : FULL 4-bit CLA adder of Fig. 1(i) [POST-LAYOUT, extracted netlist], T = 4 ns (250 MHz), 20 vectors
+* Architecture : input DFFs (a,b,cin) -> P/G -> 4 domino carry cells on CLK-bar -> 4 sum XORs -> output DFFs (sum, cout) -> 20L/10L load inverters
+* Clocking     : CLK high = PRECHARGE of the carry cells (clkb low), CLK low = EVALUATE.  Input DFFs launch at CLK rising edge k,
+*                output DFFs capture the result at rising edge k+1 (Fig. 1(iii)).
+* Stimulus     : vector n is applied 0.25T BEFORE rising edge n; its result is checked in a strobe window (0.55T..0.95T) after rising edge n+1.
+* Assumed (not sized in your block files): the CLK-bar buffer chain wk1..wk3, and cin uses the same input DFF as a/b.
+.include TSMC_180nm.txt
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+* ---- POST-LAYOUT: the whole circuit (input DFFs ... output DFFs and the CLK-bar buffer) is the extracted layout cla_top ----
+.include cla_top_pex.cir
+Vdd vdd 0 1.8
+.param wbase=0.9u
+Vclk clk 0 pulse(0 1.8 2n 50p 50p 1.95n 4n)
+* ---- input stimulus (ideal sources, 50 ps edges) ----
+Va0i a0i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 29.025n 1.8
++ 29.075n 0.0 33.025n 0.0 33.075n 1.8 41.025n 1.8
++ 41.075n 0.0 45.025n 0.0 45.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Va1i a1i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 25.025n 1.8
++ 25.075n 0.0 41.025n 0.0 41.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Va2i a2i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 25.025n 1.8
++ 25.075n 0.0 33.025n 0.0 33.075n 1.8 41.025n 1.8
++ 41.075n 0.0 45.025n 0.0 45.075n 1.8 57.025n 1.8
++ 57.075n 0.0 65.025n 0.0 65.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Va3i a3i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 25.025n 1.8
++ 25.075n 0.0 29.025n 0.0 29.075n 1.8 33.025n 1.8
++ 33.075n 0.0 41.025n 0.0 41.075n 1.8 45.025n 1.8
++ 45.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0 65.025n 0.0 65.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Vb0i b0i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 21.025n 0.0 21.075n 1.8 29.025n 1.8
++ 29.075n 0.0 41.025n 0.0 41.075n 1.8 45.025n 1.8
++ 45.075n 0.0 49.025n 0.0 49.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 65.025n 1.8
++ 65.075n 0.0
++ )
+Vb1i b1i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 33.025n 0.0 33.075n 1.8 41.025n 1.8
++ 41.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0
++ )
+Vb2i b2i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 41.025n 0.0 41.075n 1.8 45.025n 1.8
++ 45.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 65.025n 1.8
++ 65.075n 0.0
++ )
+Vb3i b3i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 29.025n 0.0 29.075n 1.8 41.025n 1.8
++ 41.075n 0.0 45.025n 0.0 45.075n 1.8 49.025n 1.8
++ 49.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0
++ )
+Vcini cini 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 37.025n 0.0 37.075n 1.8 49.025n 1.8
++ 49.075n 0.0 57.025n 0.0 57.075n 1.8 65.025n 1.8
++ 65.075n 0.0 69.025n 0.0 69.075n 1.8 73.025n 1.8
++ 73.075n 0.0
++ )
+* ---- the extracted layout of the complete circuit (ports = the nets the testbench probes) ----
+Xdut a0i a1i a2i a3i b0i b1i b2i b3i cini clk sum0 sum1 sum2 sum3 cout co4 s1 s2 s3 c0 co1 p3 clkb cla_top
+* ---- output DFFs (same cell as tb_dff_out : output inverter W/(W/2)) + the 1.8u/0.9u (20L/10L) load inverter on each output ----
+Mlp_sum0 vdd sum0 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum0 0 sum0 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_sum1 vdd sum1 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum1 0 sum1 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_sum2 vdd sum2 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum2 0 sum2 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_sum3 vdd sum3 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum3 0 sum3 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_cout vdd cout vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_cout 0 cout 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+* ---- self-check: ideal expected outputs, strobe window, error = |v(out)-v(expected)| * strobe ----
+Ve_sum0 e_sum0 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 62.425n 0.0 62.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_sum1 e_sum1 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 30.425n 0.0 30.475n 1.8 34.425n 1.8
++ 34.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 58.425n 0.0 58.475n 1.8 62.425n 1.8
++ 62.475n 0.0 70.425n 0.0 70.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_sum2 e_sum2 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 58.425n 0.0 58.475n 1.8 62.425n 1.8
++ 62.475n 0.0 70.425n 0.0 70.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_sum3 e_sum3 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 54.425n 0.0 54.475n 1.8 62.425n 1.8
++ 62.475n 0.0 66.425n 0.0 66.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_cout e_cout 0 pwl(
++ 0 0.0 10.425n 0.0 10.475n 1.8 14.425n 1.8
++ 14.475n 0.0 18.425n 0.0 18.475n 1.8 22.425n 1.8
++ 22.475n 0.0 26.425n 0.0 26.475n 1.8 30.425n 1.8
++ 30.475n 0.0 34.425n 0.0 34.475n 1.8 38.425n 1.8
++ 38.475n 0.0 42.425n 0.0 42.475n 1.8 54.425n 1.8
++ 54.475n 0.0 58.425n 0.0 58.475n 1.8 62.425n 1.8
++ 62.475n 0.0 74.425n 0.0 74.475n 1.8 78.425n 1.8
++ 78.475n 0.0
++ )
+Vstb stb 0 pulse(0 1 8.225n 20p 20p 1.6n 4n)
+Berr_sum0 err_sum0 0 V = abs(v(sum0)-v(e_sum0))*v(stb)
+Berr_sum1 err_sum1 0 V = abs(v(sum1)-v(e_sum1))*v(stb)
+Berr_sum2 err_sum2 0 V = abs(v(sum2)-v(e_sum2))*v(stb)
+Berr_sum3 err_sum3 0 V = abs(v(sum3)-v(e_sum3))*v(stb)
+Berr_cout err_cout 0 V = abs(v(cout)-v(e_cout))*v(stb)
+* ---- worst-case-delay detector: v(done) rises through 0.9 V when the LAST of Cout, S1, S2, S3 has reached its final value (min of the four, built with abs) ----
+Bm1 m1 0 V = (v(co4) + 1.8 - v(s1) - abs(v(co4) - 1.8 + v(s1)))/2
+Bm2 m2 0 V = (3.6 - v(s2) - v(s3) - abs(v(s3) - v(s2)))/2
+Bdone done 0 V = (v(m1) + v(m2) - abs(v(m1) - v(m2)))/2
+.tran 5p 86.025n
+
+.control
+run
+meas tran me_sum0 max v(err_sum0)
+meas tran me_sum1 max v(err_sum1)
+meas tran me_sum2 max v(err_sum2)
+meas tran me_sum3 max v(err_sum3)
+meas tran me_cout max v(err_cout)
+let emax = me_sum0
+let etmp = me_sum1
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum2
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum3
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_cout
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== FULL CLA : MAX_ERROR_V = $&emax   (PASS if below 0.3)   T = 4 ns, 20 vectors checked =====
+* ---- WORST-CASE DELAY tpd,max (worst vector = index 1: A=1111, B=0000, cin 0 to 1) ----
+* from the 50 percent point of the CLK falling edge (evaluation starts) to the 50 percent point of the slowest of Cout, S1, S2, S3 at the output-DFF D inputs
+meas tran tpd trig v(clk) val=0.9 fall=1 td=7.625n targ v(done) val=0.9 rise=1 td=7.625n
+let tpdps = tpd*1e12
+meas tran iavg avg i(Vdd) from=6.025n to=82.025n
+let pavguw = -iavg*1.8*1e6
+let pdpfj = pavguw*1e-6*tpd*1e15
+echo ===== AVERAGE POWER (T = 4 ns, vectors 1..19) = $&pavguw uW   POWER-DELAY PRODUCT = $&pdpfj fJ =====
+echo ===== WORST-CASE DELAY tpd,max = $&tpdps ps =====
+echo RESULT T_ns=4 max_err_V=$&emax tpd_ps=$&tpdps pavg_uW=$&pavguw
+set curplottitle="dhruv_thakur_2025102025_1_6_inputs_a"
+plot v(clk) v(a0i)+2 v(a1i)+4 v(a2i)+6 v(a3i)+8
+set curplottitle="dhruv_thakur_2025102025_1_6_inputs_b_cin"
+plot v(clk) v(b0i)+2 v(b1i)+4 v(b2i)+6 v(b3i)+8 v(cini)+10
+set curplottitle="dhruv_thakur_2025102025_1_6_outputs"
+plot v(clk) v(sum0)+2 v(sum1)+4 v(sum2)+6 v(sum3)+8 v(cout)+10 v(e_cout)+12
+set curplottitle="dhruv_thakur_2025102025_1_6_worst_case_internal"
+plot v(clk) v(clkb)+2 v(p3)+4 v(c0)+6 v(co1)+8 v(co4)+10 v(s3)+12 v(done)+14 xlimit 4.825n 12.825n
+.endc
+.end

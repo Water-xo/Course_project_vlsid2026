@@ -1,0 +1,455 @@
+* tb_dff_timing_in.cir : setup time, hold time and clock-to-Q of the INPUT DFF (9T TSPC, rising-edge, output inverter 4W/2W).
+* Load = G-gen NAND input + Fork(2) (the real load of an input flop).
+* Clock: edge 1 at 1n initialises Q, edge 2 (50% point tck = 5.025n) is the edge under test.  All tests are in ONE run: many DFF copies, each with its own D timing.
+*   tsu = time D crosses 50% BEFORE the clock 50% point (negative = after).   th = time D crosses 50% AFTER the clock 50% point.
+* SETUP tests : D makes ONE transition at (tck - tsu).  Rising test (SR): D 0->1, expected Q = 1.8.  Falling test (SF): D 1->0, expected Q = 0.
+*   Setup time = smallest tsu for which Q (sampled at 6.5n and 8.5n) is the new value.
+* HOLD tests  : D holds the value to be captured up to the edge, then changes at (tck + th).  H1: D=1 then falls, expected Q = 1.8.  H0: D=0 then rises, expected Q = 0.
+*   Hold time = smallest th for which Q still keeps the captured value (6.5n and 8.5n).
+* To refine a boundary just edit the .param offsets below (e.g. 5 ps steps around the point where Q flips).
+* Clock-to-Q: D changes long before the edge (3.4n); tcq = clk 50% -> Q 50%, both rising (tcq_LH) and falling (tcq_HL).
+.include TSMC_180nm.txt
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.param wbase=0.9u
+Vdd vdd 0 1.8
+* ---- timing offsets (ps) ----
+.param tck=5.025n
+.param tsu1=-100p
+.param tsu2=-50p
+.param tsu3=-25p
+.param tsu4=0p
+.param tsu5=25p
+.param tsu6=50p
+.param tsu7=75p
+.param tsu8=100p
+.param tsu9=150p
+.param tsu10=200p
+.param tsu11=300p
+.param th1=-100p
+.param th2=-50p
+.param th3=-25p
+.param th4=0p
+.param th5=25p
+.param th6=50p
+.param th7=75p
+.param th8=100p
+.param th9=150p
+.param th10=200p
+.param th11=300p
+* ---- cells ----
+.subckt inv in out wn=0.9u
+Mp out in vdd vdd CMOSP W={2*wn} L={Lc} AD={(2*wn)*ldif} AS={(2*wn)*ldif} PD={2*((2*wn)+ldif)} PS={2*((2*wn)+ldif)}
+Mn out in 0 0 CMOSN W={wn} L={Lc} AD={(wn)*ldif} AS={(wn)*ldif} PD={2*((wn)+ldif)} PS={2*((wn)+ldif)}
+.ends inv
+.subckt fork x xt xb wa=1.8u wb=0.9u
+Xa x m inv wn={wa}
+Xb m xt inv wn={wb}
+Xc x xb inv wn={wa}
+.ends fork
+.subckt dff d clk q wu=0.9u wo=0.9u wq=0.9u
+Mp1a a1 d vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mp1b x clk a1 vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn1 x d 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp2 y clk vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn2a y x b1 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mn2b b1 clk 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp3 qb y vdd vdd CMOSP W={2*wo} L={Lc} AD={(2*wo)*ldif} AS={(2*wo)*ldif} PD={2*((2*wo)+ldif)} PS={2*((2*wo)+ldif)}
+Mn3a qb y s3 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mn3b s3 clk 0 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mqp q qb vdd vdd CMOSP W={2*wq} L={Lc} AD={(2*wq)*ldif} AS={(2*wq)*ldif} PD={2*((2*wq)+ldif)} PS={2*((2*wq)+ldif)}
+Mqn q qb 0 0 CMOSN W={wq} L={Lc} AD={(wq)*ldif} AS={(wq)*ldif} PD={2*((wq)+ldif)} PS={2*((wq)+ldif)}
+.ends dff
+* ---- clock: edge 1 at 1n (initialise), edge 2 at 5n (test) ----
+Vclk clk 0 pwl(0 0 1n 0 1.05n 1.8 3n 1.8 3.05n 0 5n 0 5.05n 1.8 7n 1.8 7.05n 0 9n 0 9.05n 1.8 10n 1.8)
+Vd_nr_0 d_nr_0 0 pwl(0 0 3.4n 0 3.45n 1.8 12n 1.8)
+Xd_nr_0 d_nr_0 clk q_nr_0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_nr_0 vdd q_nr_0 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_nr_0 0 q_nr_0 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_nr_0 q_nr_0 ft_nr_0 fb_nr_0 fork wa={2*wbase} wb={wbase}
+Vd_nf_0 d_nf_0 0 pwl(0 1.8 3.4n 1.8 3.45n 0 12n 0)
+Xd_nf_0 d_nf_0 clk q_nf_0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_nf_0 vdd q_nf_0 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_nf_0 0 q_nf_0 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_nf_0 q_nf_0 ft_nf_0 fb_nf_0 fork wa={2*wbase} wb={wbase}
+Vd_sr_1 d_sr_1 0 pwl(0 0 {tck-tsu1-25p} 0 {tck-tsu1+25p} 1.8 12n 1.8)
+Xd_sr_1 d_sr_1 clk q_sr_1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_1 vdd q_sr_1 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_1 0 q_sr_1 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_1 q_sr_1 ft_sr_1 fb_sr_1 fork wa={2*wbase} wb={wbase}
+Vd_sf_1 d_sf_1 0 pwl(0 1.8 {tck-tsu1-25p} 1.8 {tck-tsu1+25p} 0 12n 0)
+Xd_sf_1 d_sf_1 clk q_sf_1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_1 vdd q_sf_1 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_1 0 q_sf_1 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_1 q_sf_1 ft_sf_1 fb_sf_1 fork wa={2*wbase} wb={wbase}
+Vd_sr_2 d_sr_2 0 pwl(0 0 {tck-tsu2-25p} 0 {tck-tsu2+25p} 1.8 12n 1.8)
+Xd_sr_2 d_sr_2 clk q_sr_2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_2 vdd q_sr_2 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_2 0 q_sr_2 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_2 q_sr_2 ft_sr_2 fb_sr_2 fork wa={2*wbase} wb={wbase}
+Vd_sf_2 d_sf_2 0 pwl(0 1.8 {tck-tsu2-25p} 1.8 {tck-tsu2+25p} 0 12n 0)
+Xd_sf_2 d_sf_2 clk q_sf_2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_2 vdd q_sf_2 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_2 0 q_sf_2 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_2 q_sf_2 ft_sf_2 fb_sf_2 fork wa={2*wbase} wb={wbase}
+Vd_sr_3 d_sr_3 0 pwl(0 0 {tck-tsu3-25p} 0 {tck-tsu3+25p} 1.8 12n 1.8)
+Xd_sr_3 d_sr_3 clk q_sr_3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_3 vdd q_sr_3 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_3 0 q_sr_3 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_3 q_sr_3 ft_sr_3 fb_sr_3 fork wa={2*wbase} wb={wbase}
+Vd_sf_3 d_sf_3 0 pwl(0 1.8 {tck-tsu3-25p} 1.8 {tck-tsu3+25p} 0 12n 0)
+Xd_sf_3 d_sf_3 clk q_sf_3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_3 vdd q_sf_3 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_3 0 q_sf_3 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_3 q_sf_3 ft_sf_3 fb_sf_3 fork wa={2*wbase} wb={wbase}
+Vd_sr_4 d_sr_4 0 pwl(0 0 {tck-tsu4-25p} 0 {tck-tsu4+25p} 1.8 12n 1.8)
+Xd_sr_4 d_sr_4 clk q_sr_4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_4 vdd q_sr_4 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_4 0 q_sr_4 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_4 q_sr_4 ft_sr_4 fb_sr_4 fork wa={2*wbase} wb={wbase}
+Vd_sf_4 d_sf_4 0 pwl(0 1.8 {tck-tsu4-25p} 1.8 {tck-tsu4+25p} 0 12n 0)
+Xd_sf_4 d_sf_4 clk q_sf_4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_4 vdd q_sf_4 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_4 0 q_sf_4 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_4 q_sf_4 ft_sf_4 fb_sf_4 fork wa={2*wbase} wb={wbase}
+Vd_sr_5 d_sr_5 0 pwl(0 0 {tck-tsu5-25p} 0 {tck-tsu5+25p} 1.8 12n 1.8)
+Xd_sr_5 d_sr_5 clk q_sr_5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_5 vdd q_sr_5 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_5 0 q_sr_5 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_5 q_sr_5 ft_sr_5 fb_sr_5 fork wa={2*wbase} wb={wbase}
+Vd_sf_5 d_sf_5 0 pwl(0 1.8 {tck-tsu5-25p} 1.8 {tck-tsu5+25p} 0 12n 0)
+Xd_sf_5 d_sf_5 clk q_sf_5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_5 vdd q_sf_5 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_5 0 q_sf_5 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_5 q_sf_5 ft_sf_5 fb_sf_5 fork wa={2*wbase} wb={wbase}
+Vd_sr_6 d_sr_6 0 pwl(0 0 {tck-tsu6-25p} 0 {tck-tsu6+25p} 1.8 12n 1.8)
+Xd_sr_6 d_sr_6 clk q_sr_6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_6 vdd q_sr_6 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_6 0 q_sr_6 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_6 q_sr_6 ft_sr_6 fb_sr_6 fork wa={2*wbase} wb={wbase}
+Vd_sf_6 d_sf_6 0 pwl(0 1.8 {tck-tsu6-25p} 1.8 {tck-tsu6+25p} 0 12n 0)
+Xd_sf_6 d_sf_6 clk q_sf_6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_6 vdd q_sf_6 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_6 0 q_sf_6 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_6 q_sf_6 ft_sf_6 fb_sf_6 fork wa={2*wbase} wb={wbase}
+Vd_sr_7 d_sr_7 0 pwl(0 0 {tck-tsu7-25p} 0 {tck-tsu7+25p} 1.8 12n 1.8)
+Xd_sr_7 d_sr_7 clk q_sr_7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_7 vdd q_sr_7 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_7 0 q_sr_7 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_7 q_sr_7 ft_sr_7 fb_sr_7 fork wa={2*wbase} wb={wbase}
+Vd_sf_7 d_sf_7 0 pwl(0 1.8 {tck-tsu7-25p} 1.8 {tck-tsu7+25p} 0 12n 0)
+Xd_sf_7 d_sf_7 clk q_sf_7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_7 vdd q_sf_7 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_7 0 q_sf_7 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_7 q_sf_7 ft_sf_7 fb_sf_7 fork wa={2*wbase} wb={wbase}
+Vd_sr_8 d_sr_8 0 pwl(0 0 {tck-tsu8-25p} 0 {tck-tsu8+25p} 1.8 12n 1.8)
+Xd_sr_8 d_sr_8 clk q_sr_8 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_8 vdd q_sr_8 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_8 0 q_sr_8 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_8 q_sr_8 ft_sr_8 fb_sr_8 fork wa={2*wbase} wb={wbase}
+Vd_sf_8 d_sf_8 0 pwl(0 1.8 {tck-tsu8-25p} 1.8 {tck-tsu8+25p} 0 12n 0)
+Xd_sf_8 d_sf_8 clk q_sf_8 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_8 vdd q_sf_8 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_8 0 q_sf_8 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_8 q_sf_8 ft_sf_8 fb_sf_8 fork wa={2*wbase} wb={wbase}
+Vd_sr_9 d_sr_9 0 pwl(0 0 {tck-tsu9-25p} 0 {tck-tsu9+25p} 1.8 12n 1.8)
+Xd_sr_9 d_sr_9 clk q_sr_9 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_9 vdd q_sr_9 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_9 0 q_sr_9 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_9 q_sr_9 ft_sr_9 fb_sr_9 fork wa={2*wbase} wb={wbase}
+Vd_sf_9 d_sf_9 0 pwl(0 1.8 {tck-tsu9-25p} 1.8 {tck-tsu9+25p} 0 12n 0)
+Xd_sf_9 d_sf_9 clk q_sf_9 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_9 vdd q_sf_9 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_9 0 q_sf_9 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_9 q_sf_9 ft_sf_9 fb_sf_9 fork wa={2*wbase} wb={wbase}
+Vd_sr_10 d_sr_10 0 pwl(0 0 {tck-tsu10-25p} 0 {tck-tsu10+25p} 1.8 12n 1.8)
+Xd_sr_10 d_sr_10 clk q_sr_10 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_10 vdd q_sr_10 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_10 0 q_sr_10 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_10 q_sr_10 ft_sr_10 fb_sr_10 fork wa={2*wbase} wb={wbase}
+Vd_sf_10 d_sf_10 0 pwl(0 1.8 {tck-tsu10-25p} 1.8 {tck-tsu10+25p} 0 12n 0)
+Xd_sf_10 d_sf_10 clk q_sf_10 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_10 vdd q_sf_10 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_10 0 q_sf_10 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_10 q_sf_10 ft_sf_10 fb_sf_10 fork wa={2*wbase} wb={wbase}
+Vd_sr_11 d_sr_11 0 pwl(0 0 {tck-tsu11-25p} 0 {tck-tsu11+25p} 1.8 12n 1.8)
+Xd_sr_11 d_sr_11 clk q_sr_11 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sr_11 vdd q_sr_11 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sr_11 0 q_sr_11 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sr_11 q_sr_11 ft_sr_11 fb_sr_11 fork wa={2*wbase} wb={wbase}
+Vd_sf_11 d_sf_11 0 pwl(0 1.8 {tck-tsu11-25p} 1.8 {tck-tsu11+25p} 0 12n 0)
+Xd_sf_11 d_sf_11 clk q_sf_11 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_sf_11 vdd q_sf_11 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_sf_11 0 q_sf_11 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_sf_11 q_sf_11 ft_sf_11 fb_sf_11 fork wa={2*wbase} wb={wbase}
+Vd_h1_1 d_h1_1 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th1-25p} 1.8 {tck+th1+25p} 0 12n 0)
+Xd_h1_1 d_h1_1 clk q_h1_1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_1 vdd q_h1_1 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_1 0 q_h1_1 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_1 q_h1_1 ft_h1_1 fb_h1_1 fork wa={2*wbase} wb={wbase}
+Vd_h0_1 d_h0_1 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th1-25p} 0 {tck+th1+25p} 1.8 12n 1.8)
+Xd_h0_1 d_h0_1 clk q_h0_1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_1 vdd q_h0_1 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_1 0 q_h0_1 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_1 q_h0_1 ft_h0_1 fb_h0_1 fork wa={2*wbase} wb={wbase}
+Vd_h1_2 d_h1_2 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th2-25p} 1.8 {tck+th2+25p} 0 12n 0)
+Xd_h1_2 d_h1_2 clk q_h1_2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_2 vdd q_h1_2 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_2 0 q_h1_2 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_2 q_h1_2 ft_h1_2 fb_h1_2 fork wa={2*wbase} wb={wbase}
+Vd_h0_2 d_h0_2 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th2-25p} 0 {tck+th2+25p} 1.8 12n 1.8)
+Xd_h0_2 d_h0_2 clk q_h0_2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_2 vdd q_h0_2 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_2 0 q_h0_2 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_2 q_h0_2 ft_h0_2 fb_h0_2 fork wa={2*wbase} wb={wbase}
+Vd_h1_3 d_h1_3 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th3-25p} 1.8 {tck+th3+25p} 0 12n 0)
+Xd_h1_3 d_h1_3 clk q_h1_3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_3 vdd q_h1_3 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_3 0 q_h1_3 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_3 q_h1_3 ft_h1_3 fb_h1_3 fork wa={2*wbase} wb={wbase}
+Vd_h0_3 d_h0_3 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th3-25p} 0 {tck+th3+25p} 1.8 12n 1.8)
+Xd_h0_3 d_h0_3 clk q_h0_3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_3 vdd q_h0_3 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_3 0 q_h0_3 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_3 q_h0_3 ft_h0_3 fb_h0_3 fork wa={2*wbase} wb={wbase}
+Vd_h1_4 d_h1_4 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th4-25p} 1.8 {tck+th4+25p} 0 12n 0)
+Xd_h1_4 d_h1_4 clk q_h1_4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_4 vdd q_h1_4 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_4 0 q_h1_4 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_4 q_h1_4 ft_h1_4 fb_h1_4 fork wa={2*wbase} wb={wbase}
+Vd_h0_4 d_h0_4 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th4-25p} 0 {tck+th4+25p} 1.8 12n 1.8)
+Xd_h0_4 d_h0_4 clk q_h0_4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_4 vdd q_h0_4 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_4 0 q_h0_4 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_4 q_h0_4 ft_h0_4 fb_h0_4 fork wa={2*wbase} wb={wbase}
+Vd_h1_5 d_h1_5 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th5-25p} 1.8 {tck+th5+25p} 0 12n 0)
+Xd_h1_5 d_h1_5 clk q_h1_5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_5 vdd q_h1_5 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_5 0 q_h1_5 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_5 q_h1_5 ft_h1_5 fb_h1_5 fork wa={2*wbase} wb={wbase}
+Vd_h0_5 d_h0_5 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th5-25p} 0 {tck+th5+25p} 1.8 12n 1.8)
+Xd_h0_5 d_h0_5 clk q_h0_5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_5 vdd q_h0_5 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_5 0 q_h0_5 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_5 q_h0_5 ft_h0_5 fb_h0_5 fork wa={2*wbase} wb={wbase}
+Vd_h1_6 d_h1_6 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th6-25p} 1.8 {tck+th6+25p} 0 12n 0)
+Xd_h1_6 d_h1_6 clk q_h1_6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_6 vdd q_h1_6 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_6 0 q_h1_6 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_6 q_h1_6 ft_h1_6 fb_h1_6 fork wa={2*wbase} wb={wbase}
+Vd_h0_6 d_h0_6 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th6-25p} 0 {tck+th6+25p} 1.8 12n 1.8)
+Xd_h0_6 d_h0_6 clk q_h0_6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_6 vdd q_h0_6 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_6 0 q_h0_6 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_6 q_h0_6 ft_h0_6 fb_h0_6 fork wa={2*wbase} wb={wbase}
+Vd_h1_7 d_h1_7 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th7-25p} 1.8 {tck+th7+25p} 0 12n 0)
+Xd_h1_7 d_h1_7 clk q_h1_7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_7 vdd q_h1_7 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_7 0 q_h1_7 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_7 q_h1_7 ft_h1_7 fb_h1_7 fork wa={2*wbase} wb={wbase}
+Vd_h0_7 d_h0_7 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th7-25p} 0 {tck+th7+25p} 1.8 12n 1.8)
+Xd_h0_7 d_h0_7 clk q_h0_7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_7 vdd q_h0_7 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_7 0 q_h0_7 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_7 q_h0_7 ft_h0_7 fb_h0_7 fork wa={2*wbase} wb={wbase}
+Vd_h1_8 d_h1_8 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th8-25p} 1.8 {tck+th8+25p} 0 12n 0)
+Xd_h1_8 d_h1_8 clk q_h1_8 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_8 vdd q_h1_8 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_8 0 q_h1_8 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_8 q_h1_8 ft_h1_8 fb_h1_8 fork wa={2*wbase} wb={wbase}
+Vd_h0_8 d_h0_8 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th8-25p} 0 {tck+th8+25p} 1.8 12n 1.8)
+Xd_h0_8 d_h0_8 clk q_h0_8 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_8 vdd q_h0_8 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_8 0 q_h0_8 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_8 q_h0_8 ft_h0_8 fb_h0_8 fork wa={2*wbase} wb={wbase}
+Vd_h1_9 d_h1_9 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th9-25p} 1.8 {tck+th9+25p} 0 12n 0)
+Xd_h1_9 d_h1_9 clk q_h1_9 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_9 vdd q_h1_9 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_9 0 q_h1_9 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_9 q_h1_9 ft_h1_9 fb_h1_9 fork wa={2*wbase} wb={wbase}
+Vd_h0_9 d_h0_9 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th9-25p} 0 {tck+th9+25p} 1.8 12n 1.8)
+Xd_h0_9 d_h0_9 clk q_h0_9 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_9 vdd q_h0_9 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_9 0 q_h0_9 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_9 q_h0_9 ft_h0_9 fb_h0_9 fork wa={2*wbase} wb={wbase}
+Vd_h1_10 d_h1_10 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th10-25p} 1.8 {tck+th10+25p} 0 12n 0)
+Xd_h1_10 d_h1_10 clk q_h1_10 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_10 vdd q_h1_10 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_10 0 q_h1_10 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_10 q_h1_10 ft_h1_10 fb_h1_10 fork wa={2*wbase} wb={wbase}
+Vd_h0_10 d_h0_10 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th10-25p} 0 {tck+th10+25p} 1.8 12n 1.8)
+Xd_h0_10 d_h0_10 clk q_h0_10 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_10 vdd q_h0_10 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_10 0 q_h0_10 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_10 q_h0_10 ft_h0_10 fb_h0_10 fork wa={2*wbase} wb={wbase}
+Vd_h1_11 d_h1_11 0 pwl(0 0 3.4n 0 3.45n 1.8 {tck+th11-25p} 1.8 {tck+th11+25p} 0 12n 0)
+Xd_h1_11 d_h1_11 clk q_h1_11 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h1_11 vdd q_h1_11 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h1_11 0 q_h1_11 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h1_11 q_h1_11 ft_h1_11 fb_h1_11 fork wa={2*wbase} wb={wbase}
+Vd_h0_11 d_h0_11 0 pwl(0 1.8 3.4n 1.8 3.45n 0 {tck+th11-25p} 0 {tck+th11+25p} 1.8 12n 1.8)
+Xd_h0_11 d_h0_11 clk q_h0_11 dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlp_h0_11 vdd q_h0_11 vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mln_h0_11 0 q_h0_11 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xf_h0_11 q_h0_11 ft_h0_11 fb_h0_11 fork wa={2*wbase} wb={wbase}
+.tran 5p 9n
+
+* NOTE: clock/D edges are 50 ps; the 50% point of the clock is tck.
+
+.control
+run
+meas tran tcqlh trig v(clk) val=0.9 rise=1 td=3n targ v(q_nr_0) val=0.9 rise=1 td=3n
+meas tran tcqhl trig v(clk) val=0.9 rise=1 td=3n targ v(q_nf_0) val=0.9 fall=1 td=3n
+let tcq_lh_ps = tcqlh*1e12
+let tcq_hl_ps = tcqhl*1e12
+echo ===== CLOCK-TO-Q =====
+echo tcq_LH_ps= $&tcq_lh_ps   tcq_HL_ps= $&tcq_hl_ps
+echo ===== SETUP, D rising  (expect Q = 1.8) =====
+meas tran sr1a find v(q_sr_1) at=6.5n
+meas tran sr1b find v(q_sr_1) at=8.5n
+echo tsu_ps= -100   Q_6.5n= $&sr1a   Q_8.5n= $&sr1b
+meas tran sr2a find v(q_sr_2) at=6.5n
+meas tran sr2b find v(q_sr_2) at=8.5n
+echo tsu_ps= -50   Q_6.5n= $&sr2a   Q_8.5n= $&sr2b
+meas tran sr3a find v(q_sr_3) at=6.5n
+meas tran sr3b find v(q_sr_3) at=8.5n
+echo tsu_ps= -25   Q_6.5n= $&sr3a   Q_8.5n= $&sr3b
+meas tran sr4a find v(q_sr_4) at=6.5n
+meas tran sr4b find v(q_sr_4) at=8.5n
+echo tsu_ps= 0   Q_6.5n= $&sr4a   Q_8.5n= $&sr4b
+meas tran sr5a find v(q_sr_5) at=6.5n
+meas tran sr5b find v(q_sr_5) at=8.5n
+echo tsu_ps= 25   Q_6.5n= $&sr5a   Q_8.5n= $&sr5b
+meas tran sr6a find v(q_sr_6) at=6.5n
+meas tran sr6b find v(q_sr_6) at=8.5n
+echo tsu_ps= 50   Q_6.5n= $&sr6a   Q_8.5n= $&sr6b
+meas tran sr7a find v(q_sr_7) at=6.5n
+meas tran sr7b find v(q_sr_7) at=8.5n
+echo tsu_ps= 75   Q_6.5n= $&sr7a   Q_8.5n= $&sr7b
+meas tran sr8a find v(q_sr_8) at=6.5n
+meas tran sr8b find v(q_sr_8) at=8.5n
+echo tsu_ps= 100   Q_6.5n= $&sr8a   Q_8.5n= $&sr8b
+meas tran sr9a find v(q_sr_9) at=6.5n
+meas tran sr9b find v(q_sr_9) at=8.5n
+echo tsu_ps= 150   Q_6.5n= $&sr9a   Q_8.5n= $&sr9b
+meas tran sr10a find v(q_sr_10) at=6.5n
+meas tran sr10b find v(q_sr_10) at=8.5n
+echo tsu_ps= 200   Q_6.5n= $&sr10a   Q_8.5n= $&sr10b
+meas tran sr11a find v(q_sr_11) at=6.5n
+meas tran sr11b find v(q_sr_11) at=8.5n
+echo tsu_ps= 300   Q_6.5n= $&sr11a   Q_8.5n= $&sr11b
+echo ===== SETUP, D falling (expect Q = 0) =====
+meas tran sf1a find v(q_sf_1) at=6.5n
+meas tran sf1b find v(q_sf_1) at=8.5n
+echo tsu_ps= -100   Q_6.5n= $&sf1a   Q_8.5n= $&sf1b
+meas tran sf2a find v(q_sf_2) at=6.5n
+meas tran sf2b find v(q_sf_2) at=8.5n
+echo tsu_ps= -50   Q_6.5n= $&sf2a   Q_8.5n= $&sf2b
+meas tran sf3a find v(q_sf_3) at=6.5n
+meas tran sf3b find v(q_sf_3) at=8.5n
+echo tsu_ps= -25   Q_6.5n= $&sf3a   Q_8.5n= $&sf3b
+meas tran sf4a find v(q_sf_4) at=6.5n
+meas tran sf4b find v(q_sf_4) at=8.5n
+echo tsu_ps= 0   Q_6.5n= $&sf4a   Q_8.5n= $&sf4b
+meas tran sf5a find v(q_sf_5) at=6.5n
+meas tran sf5b find v(q_sf_5) at=8.5n
+echo tsu_ps= 25   Q_6.5n= $&sf5a   Q_8.5n= $&sf5b
+meas tran sf6a find v(q_sf_6) at=6.5n
+meas tran sf6b find v(q_sf_6) at=8.5n
+echo tsu_ps= 50   Q_6.5n= $&sf6a   Q_8.5n= $&sf6b
+meas tran sf7a find v(q_sf_7) at=6.5n
+meas tran sf7b find v(q_sf_7) at=8.5n
+echo tsu_ps= 75   Q_6.5n= $&sf7a   Q_8.5n= $&sf7b
+meas tran sf8a find v(q_sf_8) at=6.5n
+meas tran sf8b find v(q_sf_8) at=8.5n
+echo tsu_ps= 100   Q_6.5n= $&sf8a   Q_8.5n= $&sf8b
+meas tran sf9a find v(q_sf_9) at=6.5n
+meas tran sf9b find v(q_sf_9) at=8.5n
+echo tsu_ps= 150   Q_6.5n= $&sf9a   Q_8.5n= $&sf9b
+meas tran sf10a find v(q_sf_10) at=6.5n
+meas tran sf10b find v(q_sf_10) at=8.5n
+echo tsu_ps= 200   Q_6.5n= $&sf10a   Q_8.5n= $&sf10b
+meas tran sf11a find v(q_sf_11) at=6.5n
+meas tran sf11b find v(q_sf_11) at=8.5n
+echo tsu_ps= 300   Q_6.5n= $&sf11a   Q_8.5n= $&sf11b
+echo ===== HOLD, captured 1, D falls after edge (expect Q = 1.8) =====
+meas tran h11a find v(q_h1_1) at=6.5n
+meas tran h11b find v(q_h1_1) at=8.5n
+echo th_ps= -100   Q_6.5n= $&h11a   Q_8.5n= $&h11b
+meas tran h12a find v(q_h1_2) at=6.5n
+meas tran h12b find v(q_h1_2) at=8.5n
+echo th_ps= -50   Q_6.5n= $&h12a   Q_8.5n= $&h12b
+meas tran h13a find v(q_h1_3) at=6.5n
+meas tran h13b find v(q_h1_3) at=8.5n
+echo th_ps= -25   Q_6.5n= $&h13a   Q_8.5n= $&h13b
+meas tran h14a find v(q_h1_4) at=6.5n
+meas tran h14b find v(q_h1_4) at=8.5n
+echo th_ps= 0   Q_6.5n= $&h14a   Q_8.5n= $&h14b
+meas tran h15a find v(q_h1_5) at=6.5n
+meas tran h15b find v(q_h1_5) at=8.5n
+echo th_ps= 25   Q_6.5n= $&h15a   Q_8.5n= $&h15b
+meas tran h16a find v(q_h1_6) at=6.5n
+meas tran h16b find v(q_h1_6) at=8.5n
+echo th_ps= 50   Q_6.5n= $&h16a   Q_8.5n= $&h16b
+meas tran h17a find v(q_h1_7) at=6.5n
+meas tran h17b find v(q_h1_7) at=8.5n
+echo th_ps= 75   Q_6.5n= $&h17a   Q_8.5n= $&h17b
+meas tran h18a find v(q_h1_8) at=6.5n
+meas tran h18b find v(q_h1_8) at=8.5n
+echo th_ps= 100   Q_6.5n= $&h18a   Q_8.5n= $&h18b
+meas tran h19a find v(q_h1_9) at=6.5n
+meas tran h19b find v(q_h1_9) at=8.5n
+echo th_ps= 150   Q_6.5n= $&h19a   Q_8.5n= $&h19b
+meas tran h110a find v(q_h1_10) at=6.5n
+meas tran h110b find v(q_h1_10) at=8.5n
+echo th_ps= 200   Q_6.5n= $&h110a   Q_8.5n= $&h110b
+meas tran h111a find v(q_h1_11) at=6.5n
+meas tran h111b find v(q_h1_11) at=8.5n
+echo th_ps= 300   Q_6.5n= $&h111a   Q_8.5n= $&h111b
+echo ===== HOLD, captured 0, D rises after edge (expect Q = 0) =====
+meas tran h01a find v(q_h0_1) at=6.5n
+meas tran h01b find v(q_h0_1) at=8.5n
+echo th_ps= -100   Q_6.5n= $&h01a   Q_8.5n= $&h01b
+meas tran h02a find v(q_h0_2) at=6.5n
+meas tran h02b find v(q_h0_2) at=8.5n
+echo th_ps= -50   Q_6.5n= $&h02a   Q_8.5n= $&h02b
+meas tran h03a find v(q_h0_3) at=6.5n
+meas tran h03b find v(q_h0_3) at=8.5n
+echo th_ps= -25   Q_6.5n= $&h03a   Q_8.5n= $&h03b
+meas tran h04a find v(q_h0_4) at=6.5n
+meas tran h04b find v(q_h0_4) at=8.5n
+echo th_ps= 0   Q_6.5n= $&h04a   Q_8.5n= $&h04b
+meas tran h05a find v(q_h0_5) at=6.5n
+meas tran h05b find v(q_h0_5) at=8.5n
+echo th_ps= 25   Q_6.5n= $&h05a   Q_8.5n= $&h05b
+meas tran h06a find v(q_h0_6) at=6.5n
+meas tran h06b find v(q_h0_6) at=8.5n
+echo th_ps= 50   Q_6.5n= $&h06a   Q_8.5n= $&h06b
+meas tran h07a find v(q_h0_7) at=6.5n
+meas tran h07b find v(q_h0_7) at=8.5n
+echo th_ps= 75   Q_6.5n= $&h07a   Q_8.5n= $&h07b
+meas tran h08a find v(q_h0_8) at=6.5n
+meas tran h08b find v(q_h0_8) at=8.5n
+echo th_ps= 100   Q_6.5n= $&h08a   Q_8.5n= $&h08b
+meas tran h09a find v(q_h0_9) at=6.5n
+meas tran h09b find v(q_h0_9) at=8.5n
+echo th_ps= 150   Q_6.5n= $&h09a   Q_8.5n= $&h09b
+meas tran h010a find v(q_h0_10) at=6.5n
+meas tran h010b find v(q_h0_10) at=8.5n
+echo th_ps= 200   Q_6.5n= $&h010a   Q_8.5n= $&h010b
+meas tran h011a find v(q_h0_11) at=6.5n
+meas tran h011b find v(q_h0_11) at=8.5n
+echo th_ps= 300   Q_6.5n= $&h011a   Q_8.5n= $&h011b
+set curplottitle=Dhruv_thakur_2025102025-DFFin-nominal
+plot v(clk) v(d_nr_0)+2 v(q_nr_0)+4 v(d_nf_0)+8 v(q_nf_0)+10 xlimit 2n 8n
+set curplottitle=Dhruv_thakur_2025102025-DFFin-setup_rise
+plot v(clk) v(q_sr_1) v(q_sr_2) v(q_sr_3) v(q_sr_4) v(q_sr_5) v(q_sr_6) v(q_sr_7) v(q_sr_8) v(q_sr_9) v(q_sr_10) v(q_sr_11) xlimit 4.8n 6.5n
+set curplottitle=Dhruv_thakur_2025102025-DFFin-setup_fall
+plot v(clk) v(q_sf_1) v(q_sf_2) v(q_sf_3) v(q_sf_4) v(q_sf_5) v(q_sf_6) v(q_sf_7) v(q_sf_8) v(q_sf_9) v(q_sf_10) v(q_sf_11) xlimit 4.8n 6.5n
+set curplottitle=Dhruv_thakur_2025102025-DFFin-hold_1
+plot v(clk) v(q_h1_1) v(q_h1_2) v(q_h1_3) v(q_h1_4) v(q_h1_5) v(q_h1_6) v(q_h1_7) v(q_h1_8) v(q_h1_9) v(q_h1_10) v(q_h1_11) xlimit 4.8n 8.9n
+set curplottitle=Dhruv_thakur_2025102025-DFFin-hold_0
+plot v(clk) v(q_h0_1) v(q_h0_2) v(q_h0_3) v(q_h0_4) v(q_h0_5) v(q_h0_6) v(q_h0_7) v(q_h0_8) v(q_h0_9) v(q_h0_10) v(q_h0_11) xlimit 4.8n 8.9n
+.endc
+.end

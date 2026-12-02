@@ -1,0 +1,32 @@
+* SPICE3 file created from carry3.ext - technology: scmos
+
+.option scale=0.09u
+
+M1000 a_25_121# phib Vdd Vdd pfet w=20 l=2
++  ad=215 pd=84 as=395 ps=142
+M1001 a_25_121# co Vdd Vdd pfet w=3 l=2
++  ad=0 pd=0 as=0 ps=0
+M1002 co a_25_121# Vdd Vdd pfet w=20 l=2
++  ad=180 pd=58 as=0 ps=0
+M1003 a_25_121# p2 a_39_20# Gnd nfet w=30 l=2
++  ad=342 pd=112 as=630 ps=194
+M1004 a_25_121# g2 a_64_42# Gnd nfet w=8 l=2
++  ad=0 pd=0 as=1287 ps=394
+M1005 a_39_20# p1 a_89_20# Gnd nfet w=30 l=2
++  ad=0 pd=0 as=675 ps=204
+M1006 a_39_20# g1 a_64_42# Gnd nfet w=10 l=2
++  ad=0 pd=0 as=0 ps=0
+M1007 a_89_20# p0 a_139_20# Gnd nfet w=30 l=2
++  ad=0 pd=0 as=540 ps=156
+M1008 a_89_20# g0 a_64_42# Gnd nfet w=15 l=2
++  ad=0 pd=0 as=0 ps=0
+M1009 a_139_20# c0 a_64_42# Gnd nfet w=30 l=2
++  ad=0 pd=0 as=0 ps=0
+M1010 a_64_42# phib Gnd Gnd nfet w=40 l=2
++  ad=0 pd=0 as=810 ps=234
+M1011 a_64_42# phib Gnd Gnd nfet w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+M1012 co a_25_121# Gnd Gnd nfet w=10 l=2
++  ad=90 pd=38 as=0 ps=0
+C0 a_25_121# 0 3.38fF
+C1 Vdd 0 14.62fF

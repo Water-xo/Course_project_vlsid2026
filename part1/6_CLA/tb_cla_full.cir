@@ -1,0 +1,326 @@
+* tb_cla_full.cir : FULL 4-bit CLA adder of Fig. 1(i), T = 4 ns (250 MHz), 20 vectors
+* Architecture : input DFFs (a,b,cin) -> P/G -> 4 domino carry cells on CLK-bar -> 4 sum XORs -> output DFFs (sum, cout) -> 20L/10L load inverters
+* Clocking     : CLK high = PRECHARGE of the carry cells (clkb low), CLK low = EVALUATE.  Input DFFs launch at CLK rising edge k,
+*                output DFFs capture the result at rising edge k+1 (Fig. 1(iii)).
+* Stimulus     : vector n is applied 0.25T BEFORE rising edge n; its result is checked in a strobe window (0.55T..0.95T) after rising edge n+1.
+* Assumed (not sized in your block files): the CLK-bar buffer chain wk1..wk3, and cin uses the same input DFF as a/b.
+.include TSMC_180nm.txt
+* ---- cells (embedded, copied from your block testbenches) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.subckt inv in out wn=0.9u
+Mp out in vdd vdd CMOSP W={2*wn} L={Lc} AD={(2*wn)*ldif} AS={(2*wn)*ldif} PD={2*((2*wn)+ldif)} PS={2*((2*wn)+ldif)}
+Mn out in 0 0 CMOSN W={wn} L={Lc} AD={(wn)*ldif} AS={(wn)*ldif} PD={2*((wn)+ldif)} PS={2*((wn)+ldif)}
+.ends inv
+.subckt fork x xt xb wa=1.8u wb=0.9u
+Xa x m inv wn={wa}
+Xb m xt inv wn={wb}
+Xc x xb inv wn={wa}
+.ends fork
+.subckt dff d clk q wu=0.9u wo=0.9u wq=0.9u
+Mp1a a1 d vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mp1b x clk a1 vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn1 x d 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp2 y clk vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn2a y x b1 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mn2b b1 clk 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp3 qb y vdd vdd CMOSP W={2*wo} L={Lc} AD={(2*wo)*ldif} AS={(2*wo)*ldif} PD={2*((2*wo)+ldif)} PS={2*((2*wo)+ldif)}
+Mn3a qb y s3 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mn3b s3 clk 0 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mqp q qb vdd vdd CMOSP W={2*wq} L={Lc} AD={(2*wq)*ldif} AS={(2*wq)*ldif} PD={2*((2*wq)+ldif)} PS={2*((2*wq)+ldif)}
+Mqn q qb 0 0 CMOSN W={wq} L={Lc} AD={(wq)*ldif} AS={(wq)*ldif} PD={2*((wq)+ldif)} PS={2*((wq)+ldif)}
+.ends dff
+.subckt gen_g a b g
+Mp1 nd a vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mp2 nd b vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mn1 nd a mid 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mn2 mid b 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mip g nd vdd vdd CMOSP W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Min g nd 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+.ends gen_g
+.subckt gen_p a b p
+* Fork(2) on A -> af, afb ; Fork(1) on B -> bf, bfb  (both 4W/2W then 2W/W)
+Xfa a af afb fork wa={2*wbase} wb={wbase}
+Xfb b bf bfb fork wa={2*wbase} wb={wbase}
+Mpa bf af x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mpb bfb afb x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mip p x vdd vdd CMOSP W={6*wbase} L={Lc} AD={(6*wbase)*ldif} AS={(6*wbase)*ldif} PD={2*((6*wbase)+ldif)} PS={2*((6*wbase)+ldif)}
+Min p x 0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mkp x p vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+.ends gen_p
+.subckt sum_xor p c s
+* Fork(1) on P (4W/2W, 4W/2W) -> pt, pb ; Fork(2) on C (4W/2W, 2W/W) -> ct, cb
+Xfp p pt pb fork wa={2*wbase} wb={2*wbase}
+Xfc c ct cb fork wa={2*wbase} wb={wbase}
+Mpa pt ct x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mpb pb cb x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mip s x vdd vdd CMOSP W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Min s x 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mkp x s vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+.ends sum_xor
+.subckt carry1 p0 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp0 dn p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 dn g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry1
+.subckt carry2 p1 p0 g1 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp1 dn p1 n1 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg1 dn g1 ft 0 CMOSN W={1*wbase} L={Lc} AD={(1*wbase)*ldif} AS={(1*wbase)*ldif} PD={2*((1*wbase)+ldif)} PS={2*((1*wbase)+ldif)}
+Mp0 n1 p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 n1 g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry2
+.subckt carry3 p2 p1 p0 g2 g1 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp2 dn p2 n2 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg2 dn g2 ft 0 CMOSN W={0.75*wbase} L={Lc} AD={(0.75*wbase)*ldif} AS={(0.75*wbase)*ldif} PD={2*((0.75*wbase)+ldif)} PS={2*((0.75*wbase)+ldif)}
+Mp1 n2 p1 n1 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg1 n2 g1 ft 0 CMOSN W={1*wbase} L={Lc} AD={(1*wbase)*ldif} AS={(1*wbase)*ldif} PD={2*((1*wbase)+ldif)} PS={2*((1*wbase)+ldif)}
+Mp0 n1 p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 n1 g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry3
+.subckt carry4 p3 p2 p1 p0 g3 g2 g1 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp3 dn p3 n3 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg3 dn g3 ft 0 CMOSN W={0.6*wbase} L={Lc} AD={(0.6*wbase)*ldif} AS={(0.6*wbase)*ldif} PD={2*((0.6*wbase)+ldif)} PS={2*((0.6*wbase)+ldif)}
+Mp2 n3 p2 n2 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg2 n3 g2 ft 0 CMOSN W={0.75*wbase} L={Lc} AD={(0.75*wbase)*ldif} AS={(0.75*wbase)*ldif} PD={2*((0.75*wbase)+ldif)} PS={2*((0.75*wbase)+ldif)}
+Mp1 n2 p1 n1 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg1 n2 g1 ft 0 CMOSN W={1*wbase} L={Lc} AD={(1*wbase)*ldif} AS={(1*wbase)*ldif} PD={2*((1*wbase)+ldif)} PS={2*((1*wbase)+ldif)}
+Mp0 n1 p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 n1 g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry4
+* ---- end of cells ----
+Vdd vdd 0 1.8
+.param wbase=0.9u
+.param wk1=0.9u
+.param wk2=2.7u
+.param wk3=7.2u
+Vclk clk 0 pulse(0 1.8 2n 50p 50p 1.95n 4n)
+* CLK-bar generator: 3 inverters (small -> large), drives the precharge PMOS + footer NMOS of the 4 carry cells
+Xk1 clk kb1 inv wn={wk1}
+Xk2 kb1 kb2 inv wn={wk2}
+Xk3 kb2 clkb inv wn={wk3}
+* ---- input stimulus (ideal sources, 50 ps edges) ----
+Va0i a0i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 29.025n 1.8
++ 29.075n 0.0 33.025n 0.0 33.075n 1.8 41.025n 1.8
++ 41.075n 0.0 45.025n 0.0 45.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Va1i a1i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 25.025n 1.8
++ 25.075n 0.0 41.025n 0.0 41.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Va2i a2i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 25.025n 1.8
++ 25.075n 0.0 33.025n 0.0 33.075n 1.8 41.025n 1.8
++ 41.075n 0.0 45.025n 0.0 45.075n 1.8 57.025n 1.8
++ 57.075n 0.0 65.025n 0.0 65.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Va3i a3i 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 25.025n 1.8
++ 25.075n 0.0 29.025n 0.0 29.075n 1.8 33.025n 1.8
++ 33.075n 0.0 41.025n 0.0 41.075n 1.8 45.025n 1.8
++ 45.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0 65.025n 0.0 65.075n 1.8 77.025n 1.8
++ 77.075n 0.0
++ )
+Vb0i b0i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 21.025n 0.0 21.075n 1.8 29.025n 1.8
++ 29.075n 0.0 41.025n 0.0 41.075n 1.8 45.025n 1.8
++ 45.075n 0.0 49.025n 0.0 49.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 65.025n 1.8
++ 65.075n 0.0
++ )
+Vb1i b1i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 33.025n 0.0 33.075n 1.8 41.025n 1.8
++ 41.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0
++ )
+Vb2i b2i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 41.025n 0.0 41.075n 1.8 45.025n 1.8
++ 45.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0 61.025n 0.0 61.075n 1.8 65.025n 1.8
++ 65.075n 0.0
++ )
+Vb3i b3i 0 pwl(
++ 0 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 29.025n 0.0 29.075n 1.8 41.025n 1.8
++ 41.075n 0.0 45.025n 0.0 45.075n 1.8 49.025n 1.8
++ 49.075n 0.0 53.025n 0.0 53.075n 1.8 57.025n 1.8
++ 57.075n 0.0
++ )
+Vcini cini 0 pwl(
++ 0 0.0 5.025n 0.0 5.075n 1.8 9.025n 1.8
++ 9.075n 0.0 13.025n 0.0 13.075n 1.8 17.025n 1.8
++ 17.075n 0.0 37.025n 0.0 37.075n 1.8 49.025n 1.8
++ 49.075n 0.0 57.025n 0.0 57.075n 1.8 65.025n 1.8
++ 65.075n 0.0 69.025n 0.0 69.075n 1.8 73.025n 1.8
++ 73.075n 0.0
++ )
+* ---- input DFFs (same cell as tb_dff_in : output inverter 4W/2W) ----
+Xda0 a0i clk a0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda1 a1i clk a1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda2 a2i clk a2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda3 a3i clk a3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb0 b0i clk b0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb1 b1i clk b1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb2 b2i clk b2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb3 b3i clk b3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdc cini clk c0 dff wu={wbase} wo={wbase} wq={2*wbase}
+* ---- P / G generators ----
+Xg0 a0 b0 g0 gen_g
+Xp0 a0 b0 p0 gen_p
+Xg1 a1 b1 g1 gen_g
+Xp1 a1 b1 p1 gen_p
+Xg2 a2 b2 g2 gen_g
+Xp2 a2 b2 p2 gen_p
+Xg3 a3 b3 g3 gen_g
+Xp3 a3 b3 p3 gen_p
+* ---- domino carry cells (precharge input = clkb) ----
+Xc1 p0 g0 c0 clkb co1 carry1
+Xc2 p1 p0 g1 g0 c0 clkb co2 carry2
+Xc3 p2 p1 p0 g2 g1 g0 c0 clkb co3 carry3
+Xc4 p3 p2 p1 p0 g3 g2 g1 g0 c0 clkb co4 carry4
+* ---- sum XORs : S_i = P_i xor C_i  (C0 = registered cin, C1..C3 = domino carries) ----
+Xs0 p0 c0 s0 sum_xor
+Xs1 p1 co1 s1 sum_xor
+Xs2 p2 co2 s2 sum_xor
+Xs3 p3 co3 s3 sum_xor
+* ---- output DFFs (same cell as tb_dff_out : output inverter W/(W/2)) + the 1.8u/0.9u (20L/10L) load inverter on each output ----
+Xq_sum0 s0 clk sum0 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum0 vdd sum0 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum0 0 sum0 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum1 s1 clk sum1 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum1 vdd sum1 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum1 0 sum1 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum2 s2 clk sum2 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum2 vdd sum2 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum2 0 sum2 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum3 s3 clk sum3 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum3 vdd sum3 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum3 0 sum3 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_cout co4 clk cout dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_cout vdd cout vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_cout 0 cout 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+* ---- self-check: ideal expected outputs, strobe window, error = |v(out)-v(expected)| * strobe ----
+Ve_sum0 e_sum0 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 62.425n 0.0 62.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_sum1 e_sum1 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 30.425n 0.0 30.475n 1.8 34.425n 1.8
++ 34.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 58.425n 0.0 58.475n 1.8 62.425n 1.8
++ 62.475n 0.0 70.425n 0.0 70.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_sum2 e_sum2 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 58.425n 0.0 58.475n 1.8 62.425n 1.8
++ 62.475n 0.0 70.425n 0.0 70.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_sum3 e_sum3 0 pwl(
++ 0 0.0 18.425n 0.0 18.475n 1.8 26.425n 1.8
++ 26.475n 0.0 38.425n 0.0 38.475n 1.8 42.425n 1.8
++ 42.475n 0.0 54.425n 0.0 54.475n 1.8 62.425n 1.8
++ 62.475n 0.0 66.425n 0.0 66.475n 1.8 74.425n 1.8
++ 74.475n 0.0 78.425n 0.0 78.475n 1.8 82.425n 1.8
++ 82.475n 0.0
++ )
+Ve_cout e_cout 0 pwl(
++ 0 0.0 10.425n 0.0 10.475n 1.8 14.425n 1.8
++ 14.475n 0.0 18.425n 0.0 18.475n 1.8 22.425n 1.8
++ 22.475n 0.0 26.425n 0.0 26.475n 1.8 30.425n 1.8
++ 30.475n 0.0 34.425n 0.0 34.475n 1.8 38.425n 1.8
++ 38.475n 0.0 42.425n 0.0 42.475n 1.8 54.425n 1.8
++ 54.475n 0.0 58.425n 0.0 58.475n 1.8 62.425n 1.8
++ 62.475n 0.0 74.425n 0.0 74.475n 1.8 78.425n 1.8
++ 78.475n 0.0
++ )
+Vstb stb 0 pulse(0 1 8.225n 20p 20p 1.6n 4n)
+Berr_sum0 err_sum0 0 V = abs(v(sum0)-v(e_sum0))*v(stb)
+Berr_sum1 err_sum1 0 V = abs(v(sum1)-v(e_sum1))*v(stb)
+Berr_sum2 err_sum2 0 V = abs(v(sum2)-v(e_sum2))*v(stb)
+Berr_sum3 err_sum3 0 V = abs(v(sum3)-v(e_sum3))*v(stb)
+Berr_cout err_cout 0 V = abs(v(cout)-v(e_cout))*v(stb)
+* ---- worst-case-delay detector: v(done) rises through 0.9 V when the LAST of Cout, S1, S2, S3 has reached its final value (min of the four, built with abs) ----
+Bm1 m1 0 V = (v(co4) + 1.8 - v(s1) - abs(v(co4) - 1.8 + v(s1)))/2
+Bm2 m2 0 V = (3.6 - v(s2) - v(s3) - abs(v(s3) - v(s2)))/2
+Bdone done 0 V = (v(m1) + v(m2) - abs(v(m1) - v(m2)))/2
+.tran 5p 86.025n
+
+.control
+run
+meas tran me_sum0 max v(err_sum0)
+meas tran me_sum1 max v(err_sum1)
+meas tran me_sum2 max v(err_sum2)
+meas tran me_sum3 max v(err_sum3)
+meas tran me_cout max v(err_cout)
+let emax = me_sum0
+let etmp = me_sum1
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum2
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum3
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_cout
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== FULL CLA : MAX_ERROR_V = $&emax   (PASS if below 0.3)   T = 4 ns, 20 vectors checked =====
+* ---- WORST-CASE DELAY tpd,max (worst vector = index 1: A=1111, B=0000, cin 0 to 1) ----
+* from the 50 percent point of the CLK falling edge (evaluation starts) to the 50 percent point of the slowest of Cout, S1, S2, S3 at the output-DFF D inputs
+meas tran tpd trig v(clk) val=0.9 fall=1 td=7.625n targ v(done) val=0.9 rise=1 td=7.625n
+let tpdps = tpd*1e12
+echo ===== WORST-CASE DELAY tpd,max = $&tpdps ps =====
+echo RESULT T_ns=4 max_err_V=$&emax tpd_ps=$&tpdps
+set curplottitle="dhruv_thakur_2025102025_1_6_inputs_a"
+plot v(clk) v(a0i)+2 v(a1i)+4 v(a2i)+6 v(a3i)+8
+set curplottitle="dhruv_thakur_2025102025_1_6_inputs_b_cin"
+plot v(clk) v(b0i)+2 v(b1i)+4 v(b2i)+6 v(b3i)+8 v(cini)+10
+set curplottitle="dhruv_thakur_2025102025_1_6_outputs"
+plot v(clk) v(sum0)+2 v(sum1)+4 v(sum2)+6 v(sum3)+8 v(cout)+10 v(e_cout)+12
+set curplottitle="dhruv_thakur_2025102025_1_6_worst_case_internal"
+plot v(clk) v(clkb)+2 v(p3)+4 v(c0)+6 v(co1)+8 v(co4)+10 v(s3)+12 v(done)+14 xlimit 4.825n 12.825n
+.endc
+.end

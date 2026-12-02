@@ -1,0 +1,72 @@
+* tb_dff_out.cir : functionality of the OUTPUT DFF (output inverter W/(W/2)). Load = the 20L/10L (1.8u/0.9u) inverter named in the handout.
+* Checks: (1) Q takes the D value present at each RISING edge, (2) Q does NOT follow D changes made while CLK is high or low (edge-triggered, not transparent).
+* D changes at 1n, 3n, 11.5n, 19.5n; clock rises at 2n,6n,10n,14n,18n,22n.  Expected Q after the edges: 1,0,0,1,1,0.
+.include TSMC_180nm.txt
+* ---- cells used by this testbench (embedded, no external library needed) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.subckt dff d clk q wu=0.9u wo=0.9u wq=0.9u
+Mp1a a1 d vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mp1b x clk a1 vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn1 x d 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp2 y clk vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn2a y x b1 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mn2b b1 clk 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp3 qb y vdd vdd CMOSP W={2*wo} L={Lc} AD={(2*wo)*ldif} AS={(2*wo)*ldif} PD={2*((2*wo)+ldif)} PS={2*((2*wo)+ldif)}
+Mn3a qb y s3 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mn3b s3 clk 0 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mqp q qb vdd vdd CMOSP W={2*wq} L={Lc} AD={(2*wq)*ldif} AS={(2*wq)*ldif} PD={2*((2*wq)+ldif)} PS={2*((2*wq)+ldif)}
+Mqn q qb 0 0 CMOSN W={wq} L={Lc} AD={(wq)*ldif} AS={(wq)*ldif} PD={2*((wq)+ldif)} PS={2*((wq)+ldif)}
+.ends dff
+* ---- end of cells ----
+Vdd vdd 0 1.8
+.param wbase=0.9u
+Vclk clk 0 pulse(0 1.8 2n 50p 50p 2n 4n)
+Vd d 0 pwl(0 0 1n 0 1.05n 1.8 3n 1.8 3.05n 0 11.5n 0 11.55n 1.8 19.5n 1.8 19.55n 0 26n 0)
+Xd d clk q dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlqp vdd q vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mlqn 0 q 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+.tran 5p 26n
+
+* NOTE: the first edge (2n) may start from an unknown TSPC state; all checks are after that edge.
+.control
+run
+meas tran chk1 find v(q) at=3.5n
+meas tran chk2 find v(q) at=5.0n
+meas tran chk3 find v(q) at=7.5n
+meas tran chk4 find v(q) at=9.5n
+meas tran chk5 find v(q) at=11.4n
+meas tran chk6 find v(q) at=11.9n
+meas tran chk7 find v(q) at=13.5n
+meas tran chk8 find v(q) at=15.5n
+meas tran chk9 find v(q) at=17.5n
+meas tran chk10 find v(q) at=21.0n
+meas tran chk11 find v(q) at=23.5n
+let etmp = abs(chk1 - 1.8)
+let emax = etmp
+let etmp = abs(chk2 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk3 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk4 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk5 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk6 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk7 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk8 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk9 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk10 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk11 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== DFF out : MAX_ERROR_V = $&emax   (PASS if below 0.3) =====
+set curplottitle="dhruv_thakur_2025102025_DFF_out"
+plot v(clk) v(d)+2 v(q)+4
+.endc
+.end

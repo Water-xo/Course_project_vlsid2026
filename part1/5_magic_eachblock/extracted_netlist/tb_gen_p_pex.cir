@@ -1,0 +1,61 @@
+* [POST-LAYOUT] tb_gen_p.cir : P = A xor B  (Fork(1) on B, Fork(2) on A, pass-NMOS XOR, inverter, keeper).
+* States (A,B) held 2 ns: 00 01 11 10 00 10 11 01 -> expected P = 0 1 0 1 0 1 0 1.  Sampled 1.8 ns into each state.
+* Load = P gates of C1..C4 (4 x 2.7u as one gate) + the real Fork(1) of the sum XOR + 3 fF wire.
+.include TSMC_180nm.txt
+* ---- cells used by this testbench (embedded, no external library needed) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.subckt inv in out wn=0.9u
+Mp out in vdd vdd CMOSP W={2*wn} L={Lc} AD={(2*wn)*ldif} AS={(2*wn)*ldif} PD={2*((2*wn)+ldif)} PS={2*((2*wn)+ldif)}
+Mn out in 0 0 CMOSN W={wn} L={Lc} AD={(wn)*ldif} AS={(wn)*ldif} PD={2*((wn)+ldif)} PS={2*((wn)+ldif)}
+.ends inv
+.subckt fork x xt xb wa=1.8u wb=0.9u
+Xa x m inv wn={wa}
+Xb m xt inv wn={wb}
+Xc x xb inv wn={wa}
+.ends fork
+* gen_p replaced by the extracted layout netlist
+.include gen_p_pex.cir
+* ---- end of cells ----
+Vdd vdd 0 1.8
+.param wbase=0.9u
+Va a 0 pwl(0 0.0 4.000n 0.0 4.050n 1.8 8.000n 1.8 8.050n 0.0 10.000n 0.0 10.050n 1.8 14.000n 1.8 14.050n 0.0)
+Vb b 0 pwl(0 0.0 2.000n 0.0 2.050n 1.8 6.000n 1.8 6.050n 0.0 12.000n 0.0 12.050n 1.8)
+Xp a b p gen_p
+Mlc 0 p 0 0 CMOSN W={4*3*wbase} L={Lc} AD={(4*3*wbase)*ldif} AS={(4*3*wbase)*ldif} PD={2*((4*3*wbase)+ldif)} PS={2*((4*3*wbase)+ldif)}
+Xlf p pt pb fork wa={2*wbase} wb={2*wbase}
+Cw p 0 3f
+.tran 5p 16n
+
+.control
+run
+meas tran chk1 find v(p) at=1.8n
+meas tran chk2 find v(p) at=3.8n
+meas tran chk3 find v(p) at=5.8n
+meas tran chk4 find v(p) at=7.8n
+meas tran chk5 find v(p) at=9.8n
+meas tran chk6 find v(p) at=11.8n
+meas tran chk7 find v(p) at=13.8n
+meas tran chk8 find v(p) at=15.8n
+let etmp = abs(chk1 - 0.0)
+let emax = etmp
+let etmp = abs(chk2 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk3 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk4 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk5 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk6 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk7 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk8 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== P gen : MAX_ERROR_V = $&emax   (PASS if below 0.3) =====
+set curplottitle="dhruv_thakur_2025102025_P_gen"
+plot v(a) v(b)+2 v(p)+4
+.endc
+.end

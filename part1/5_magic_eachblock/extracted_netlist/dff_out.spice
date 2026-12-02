@@ -1,0 +1,27 @@
+* SPICE3 file created from dff_out.ext - technology: scmos
+
+.option scale=0.09u
+
+M1000 a_25_73# d Vdd Vdd pfet w=20 l=2
++  ad=360 pd=116 as=630 ps=212
+M1001 a_50_73# clk a_25_73# Vdd pfet w=20 l=2
++  ad=180 pd=58 as=0 ps=0
+M1002 a_100_73# clk Vdd Vdd pfet w=20 l=2
++  ad=180 pd=58 as=0 ps=0
+M1003 a_175_73# a_100_73# Vdd Vdd pfet w=20 l=2
++  ad=180 pd=58 as=0 ps=0
+M1004 q a_175_73# Vdd Vdd pfet w=10 l=2
++  ad=90 pd=38 as=0 ps=0
+M1005 a_50_73# d Gnd Gnd nfet w=10 l=2
++  ad=90 pd=38 as=315 ps=142
+M1006 a_100_73# a_50_73# a_114_10# Gnd nfet w=10 l=2
++  ad=90 pd=38 as=180 ps=76
+M1007 a_114_10# clk Gnd Gnd nfet w=10 l=2
++  ad=0 pd=0 as=0 ps=0
+M1008 a_175_73# a_100_73# a_189_10# Gnd nfet w=10 l=2
++  ad=90 pd=38 as=180 ps=76
+M1009 a_189_10# clk Gnd Gnd nfet w=10 l=2
++  ad=0 pd=0 as=0 ps=0
+M1010 q a_175_73# Gnd Gnd nfet w=5 l=2
++  ad=45 pd=28 as=0 ps=0
+C0 Vdd 0 12.56fF

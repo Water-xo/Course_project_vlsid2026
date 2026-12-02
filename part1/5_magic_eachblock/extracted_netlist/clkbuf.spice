@@ -1,0 +1,28 @@
+* SPICE3 file created from clkbuf.ext - technology: scmos
+
+.option scale=0.09u
+
+M1000 a_25_85# clk Vdd Vdd pfet w=20 l=2
++  ad=180 pd=58 as=2160 ps=606
+M1001 a_75_85# a_25_85# Vdd Vdd pfet w=30 l=2
++  ad=540 pd=156 as=0 ps=0
+M1002 a_75_85# a_25_85# Vdd Vdd pfet w=30 l=2
++  ad=0 pd=0 as=0 ps=0
+M1003 clkb a_75_85# Vdd Vdd pfet w=40 l=2
++  ad=1440 pd=392 as=0 ps=0
+M1004 clkb a_75_85# Vdd Vdd pfet w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+M1005 clkb a_75_85# Vdd Vdd pfet w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+M1006 clkb a_75_85# Vdd Vdd pfet w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+M1007 a_25_85# clk Gnd Gnd nfet w=10 l=2
++  ad=90 pd=38 as=1080 ps=312
+M1008 a_75_85# a_25_85# Gnd Gnd nfet w=30 l=2
++  ad=270 pd=78 as=0 ps=0
+M1009 clkb a_75_85# Gnd Gnd nfet w=40 l=2
++  ad=720 pd=196 as=0 ps=0
+M1010 clkb a_75_85# Gnd Gnd nfet w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+C0 a_75_85# 0 2.73fF
+C1 Vdd 0 18.69fF

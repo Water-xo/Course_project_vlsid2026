@@ -1,0 +1,110 @@
+* tb_fork.cir : the two fork flavours.  xt must equal X, xb must equal X'.  Also prints the xt/xb arrival skew.
+* Fork(2) (A fork and C fork): inverter 4W/2W then 2W/W.   Fork(1) of the sum XOR (P fork): inverter 4W/2W then 4W/2W.
+* Each output is loaded with a 4W (3.6u) pass-gate gate.  Skew = delay(xt) - delay(xb); positive = true signal later (overlap risk in pass-gate XORs).
+.include TSMC_180nm.txt
+* ---- cells used by this testbench (embedded, no external library needed) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.subckt inv in out wn=0.9u
+Mp out in vdd vdd CMOSP W={2*wn} L={Lc} AD={(2*wn)*ldif} AS={(2*wn)*ldif} PD={2*((2*wn)+ldif)} PS={2*((2*wn)+ldif)}
+Mn out in 0 0 CMOSN W={wn} L={Lc} AD={(wn)*ldif} AS={(wn)*ldif} PD={2*((wn)+ldif)} PS={2*((wn)+ldif)}
+.ends inv
+.subckt fork x xt xb wa=1.8u wb=0.9u
+Xa x m inv wn={wa}
+Xb m xt inv wn={wb}
+Xc x xb inv wn={wa}
+.ends fork
+* ---- end of cells ----
+Vdd vdd 0 1.8
+.param wbase=0.9u
+Vx x 0 pwl(0 0.0 3.000n 0.0 3.050n 1.8 6.000n 1.8 6.050n 0.0 9.000n 0.0 9.050n 1.8 12.000n 1.8 12.050n 0.0)
+Xf2 x t2 b2 fork wa={2*wbase} wb={wbase}
+Xf1 x t1 b1 fork wa={2*wbase} wb={2*wbase}
+Mlt2 0 t2 0 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mlb2 0 b2 0 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mlt1 0 t1 0 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mlb1 0 b1 0 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+.tran 2p 15n
+
+.control
+run
+meas tran ct2_1 find v(t2) at=2.8n
+meas tran ct2_2 find v(t2) at=5.8n
+meas tran ct2_3 find v(t2) at=8.8n
+meas tran ct2_4 find v(t2) at=11.8n
+meas tran ct2_5 find v(t2) at=14.8n
+meas tran cb2_1 find v(b2) at=2.8n
+meas tran cb2_2 find v(b2) at=5.8n
+meas tran cb2_3 find v(b2) at=8.8n
+meas tran cb2_4 find v(b2) at=11.8n
+meas tran cb2_5 find v(b2) at=14.8n
+meas tran ct1_1 find v(t1) at=2.8n
+meas tran ct1_2 find v(t1) at=5.8n
+meas tran ct1_3 find v(t1) at=8.8n
+meas tran ct1_4 find v(t1) at=11.8n
+meas tran ct1_5 find v(t1) at=14.8n
+meas tran cb1_1 find v(b1) at=2.8n
+meas tran cb1_2 find v(b1) at=5.8n
+meas tran cb1_3 find v(b1) at=8.8n
+meas tran cb1_4 find v(b1) at=11.8n
+meas tran cb1_5 find v(b1) at=14.8n
+let etmp = abs(ct2_1 - 0.0)
+let emax = etmp
+let etmp = abs(ct2_2 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct2_3 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct2_4 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct2_5 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb2_1 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb2_2 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb2_3 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb2_4 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb2_5 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct1_1 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct1_2 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct1_3 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct1_4 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(ct1_5 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb1_1 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb1_2 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb1_3 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb1_4 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(cb1_5 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+meas tran dtr2 trig v(x) val=0.9 rise=1 targ v(t2) val=0.9 rise=1
+meas tran dtf2 trig v(x) val=0.9 fall=1 targ v(t2) val=0.9 fall=1
+meas tran dbr2 trig v(x) val=0.9 fall=1 targ v(b2) val=0.9 rise=1
+meas tran dbf2 trig v(x) val=0.9 rise=1 targ v(b2) val=0.9 fall=1
+let skr2 = (dtr2 - dbf2)*1e12
+let skf2 = (dtf2 - dbr2)*1e12
+echo Fork2: skew_ps  rising-x= $&skr2   falling-x= $&skf2
+meas tran dtr1 trig v(x) val=0.9 rise=1 targ v(t1) val=0.9 rise=1
+meas tran dtf1 trig v(x) val=0.9 fall=1 targ v(t1) val=0.9 fall=1
+meas tran dbr1 trig v(x) val=0.9 fall=1 targ v(b1) val=0.9 rise=1
+meas tran dbf1 trig v(x) val=0.9 rise=1 targ v(b1) val=0.9 fall=1
+let skr1 = (dtr1 - dbf1)*1e12
+let skf1 = (dtf1 - dbr1)*1e12
+echo Fork1: skew_ps  rising-x= $&skr1   falling-x= $&skf1
+echo ===== FORK : MAX_ERROR_V = $&emax   (PASS if below 0.3) =====
+set curplottitle="dhruv_thakur_2025102025_fork"
+plot v(x) v(t2)+2 v(b2)+4 v(t1)+6 v(b1)+8
+.endc
+.end

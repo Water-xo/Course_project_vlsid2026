@@ -1,0 +1,16 @@
+* extracted (post-layout) netlist of carry2, produced by make_pex.py from Magic output
+.subckt carry2 p1 p0 g1 g0 c0 phib co
+M1000 a_25_112# phib Vdd Vdd CMOSP W=1.8e-06 L=1.8e-07 AD=1.7415e-12 PD=7.56e-06 AS=3.1995e-12 PS=1.278e-05
+M1001 a_25_112# co Vdd Vdd CMOSP W=2.7e-07 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1002 co a_25_112# Vdd Vdd CMOSP W=1.8e-06 L=1.8e-07 AD=1.458e-12 PD=5.22e-06 AS=0 PS=0
+M1003 a_25_112# p1 a_39_20# Gnd CMOSN W=2.7e-06 L=1.8e-07 AD=2.916e-12 PD=1.044e-05 AS=5.4675e-12 PS=1.836e-05
+M1004 a_25_112# g1 a_64_40# Gnd CMOSN W=9e-07 L=1.8e-07 AD=0 PD=0 AS=9.8415e-12 PS=3.24e-05
+M1005 a_39_20# p0 a_89_20# Gnd CMOSN W=2.7e-06 L=1.8e-07 AD=0 PD=0 AS=4.374e-12 PS=1.404e-05
+M1006 a_39_20# g0 a_64_40# Gnd CMOSN W=1.35e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1007 a_89_20# c0 a_64_40# Gnd CMOSN W=2.7e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1008 a_64_40# phib Gnd Gnd CMOSN W=3.6e-06 L=1.8e-07 AD=0 PD=0 AS=6.561e-12 PS=2.106e-05
+M1009 a_64_40# phib Gnd Gnd CMOSN W=3.6e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1010 co a_25_112# Gnd Gnd CMOSN W=9e-07 L=1.8e-07 AD=7.29e-13 PD=3.42e-06 AS=0 PS=0
+C0 a_25_112# 0 2.91fF
+C1 Vdd 0 12.56fF
+.ends carry2

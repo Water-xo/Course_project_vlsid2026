@@ -1,0 +1,1 @@
+run these files on NGSPICE ,for the funcitionality of each block

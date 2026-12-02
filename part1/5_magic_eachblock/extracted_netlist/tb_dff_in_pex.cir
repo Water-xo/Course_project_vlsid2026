@@ -1,0 +1,71 @@
+* [POST-LAYOUT] tb_dff_in.cir : functionality of the INPUT DFF (output inverter 4W/2W). Load = G-gen NAND input + Fork(2) of the A/B fork.
+* Checks: (1) Q takes the D value present at each RISING edge, (2) Q does NOT follow D changes made while CLK is high or low (edge-triggered, not transparent).
+* D changes at 1n, 3n, 11.5n, 19.5n; clock rises at 2n,6n,10n,14n,18n,22n.  Expected Q after the edges: 1,0,0,1,1,0.
+.include TSMC_180nm.txt
+* ---- cells used by this testbench (embedded, no external library needed) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.subckt inv in out wn=0.9u
+Mp out in vdd vdd CMOSP W={2*wn} L={Lc} AD={(2*wn)*ldif} AS={(2*wn)*ldif} PD={2*((2*wn)+ldif)} PS={2*((2*wn)+ldif)}
+Mn out in 0 0 CMOSN W={wn} L={Lc} AD={(wn)*ldif} AS={(wn)*ldif} PD={2*((wn)+ldif)} PS={2*((wn)+ldif)}
+.ends inv
+.subckt fork x xt xb wa=1.8u wb=0.9u
+Xa x m inv wn={wa}
+Xb m xt inv wn={wb}
+Xc x xb inv wn={wa}
+.ends fork
+* dff replaced by the extracted layout netlist
+.include dff_in_pex.cir
+* ---- end of cells ----
+Vdd vdd 0 1.8
+.param wbase=0.9u
+Vclk clk 0 pulse(0 1.8 2n 50p 50p 2n 4n)
+Vd d 0 pwl(0 0 1n 0 1.05n 1.8 3n 1.8 3.05n 0 11.5n 0 11.55n 1.8 19.5n 1.8 19.55n 0 26n 0)
+Xd d clk q dff wu={wbase} wo={wbase} wq={2*wbase}
+Mlgp vdd q vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mlgn 0 q 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Xlf q lft lfb fork wa={2*wbase} wb={wbase}
+.tran 5p 26n
+
+* NOTE: the first edge (2n) may start from an unknown TSPC state; all checks are after that edge.
+.control
+run
+meas tran chk1 find v(q) at=3.5n
+meas tran chk2 find v(q) at=5.0n
+meas tran chk3 find v(q) at=7.5n
+meas tran chk4 find v(q) at=9.5n
+meas tran chk5 find v(q) at=11.4n
+meas tran chk6 find v(q) at=11.9n
+meas tran chk7 find v(q) at=13.5n
+meas tran chk8 find v(q) at=15.5n
+meas tran chk9 find v(q) at=17.5n
+meas tran chk10 find v(q) at=21.0n
+meas tran chk11 find v(q) at=23.5n
+let etmp = abs(chk1 - 1.8)
+let emax = etmp
+let etmp = abs(chk2 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk3 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk4 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk5 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk6 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk7 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk8 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk9 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk10 - 1.8)
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = abs(chk11 - 0.0)
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== DFF in : MAX_ERROR_V = $&emax   (PASS if below 0.3) =====
+set curplottitle="dhruv_thakur_2025102025_DFF_in"
+plot v(clk) v(d)+2 v(q)+4
+.endc
+.end

@@ -1,0 +1,16 @@
+* extracted (post-layout) netlist of clkbuf, produced by make_pex.py from Magic output
+.subckt clkbuf clk clkb
+M1000 a_25_85# clk Vdd Vdd CMOSP W=1.8e-06 L=1.8e-07 AD=1.458e-12 PD=5.22e-06 AS=1.7496e-11 PS=5.454e-05
+M1001 a_75_85# a_25_85# Vdd Vdd CMOSP W=2.7e-06 L=1.8e-07 AD=4.374e-12 PD=1.404e-05 AS=0 PS=0
+M1002 a_75_85# a_25_85# Vdd Vdd CMOSP W=2.7e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1003 clkb a_75_85# Vdd Vdd CMOSP W=3.6e-06 L=1.8e-07 AD=1.1664e-11 PD=3.528e-05 AS=0 PS=0
+M1004 clkb a_75_85# Vdd Vdd CMOSP W=3.6e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1005 clkb a_75_85# Vdd Vdd CMOSP W=3.6e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1006 clkb a_75_85# Vdd Vdd CMOSP W=3.6e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+M1007 a_25_85# clk Gnd Gnd CMOSN W=9e-07 L=1.8e-07 AD=7.29e-13 PD=3.42e-06 AS=8.748e-12 PS=2.808e-05
+M1008 a_75_85# a_25_85# Gnd Gnd CMOSN W=2.7e-06 L=1.8e-07 AD=2.187e-12 PD=7.02e-06 AS=0 PS=0
+M1009 clkb a_75_85# Gnd Gnd CMOSN W=3.6e-06 L=1.8e-07 AD=5.832e-12 PD=1.764e-05 AS=0 PS=0
+M1010 clkb a_75_85# Gnd Gnd CMOSN W=3.6e-06 L=1.8e-07 AD=0 PD=0 AS=0 PS=0
+C0 a_75_85# 0 2.73fF
+C1 Vdd 0 18.69fF
+.ends clkbuf

@@ -1,0 +1,28 @@
+* SPICE3 file created from carry2.ext - technology: scmos
+
+.option scale=0.09u
+
+M1000 a_25_112# phib Vdd Vdd pfet w=20 l=2
++  ad=215 pd=84 as=395 ps=142
+M1001 a_25_112# co Vdd Vdd pfet w=3 l=2
++  ad=0 pd=0 as=0 ps=0
+M1002 co a_25_112# Vdd Vdd pfet w=20 l=2
++  ad=180 pd=58 as=0 ps=0
+M1003 a_25_112# p1 a_39_20# Gnd nfet w=30 l=2
++  ad=360 pd=116 as=675 ps=204
+M1004 a_25_112# g1 a_64_40# Gnd nfet w=10 l=2
++  ad=0 pd=0 as=1215 ps=360
+M1005 a_39_20# p0 a_89_20# Gnd nfet w=30 l=2
++  ad=0 pd=0 as=540 ps=156
+M1006 a_39_20# g0 a_64_40# Gnd nfet w=15 l=2
++  ad=0 pd=0 as=0 ps=0
+M1007 a_89_20# c0 a_64_40# Gnd nfet w=30 l=2
++  ad=0 pd=0 as=0 ps=0
+M1008 a_64_40# phib Gnd Gnd nfet w=40 l=2
++  ad=0 pd=0 as=810 ps=234
+M1009 a_64_40# phib Gnd Gnd nfet w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+M1010 co a_25_112# Gnd Gnd nfet w=10 l=2
++  ad=90 pd=38 as=0 ps=0
+C0 a_25_112# 0 2.91fF
+C1 Vdd 0 12.56fF

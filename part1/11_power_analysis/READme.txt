@@ -1,0 +1,1 @@
+ just have to run "tb_q11_pex" it uses other file "cla_top_pex" in it 
