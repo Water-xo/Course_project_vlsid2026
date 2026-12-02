@@ -1,0 +1,202 @@
+* Part-II POST-LAYOUT delay+power testbench, simd0
+* cfg=simd0 T=8ns . Vector n is applied 0.25T before rising edge n+1; the result is checked after edge n+2 (same protocol as tb_cla_full.cir)
+.include TSMC_180nm.txt
+.include cla_cells.lib
+.include simd8.spice
+.param wg=0.9u
+Vdd vdd 0 1.8
+.param wbase=0.9u
+.param Tclk=8n
+Vclk CLA0_clk 0 pulse(0 1.8 {Tclk/2} 50p 50p {Tclk/2-50p} {Tclk})
+Va0i CLA0_a0i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 65.975n 1.8 66.025n 0.0 81.975n 0.0 82.025n 1.8 97.975n 1.8 98.025n 0.0 105.975n 0.0 106.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb0i CLA0_b0i 0 pwl(0.000n 0.0 65.975n 0.0 66.025n 1.8 97.975n 1.8 98.025n 0.0)
+Va1i CLA0_a1i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 57.975n 1.8 58.025n 0.0 65.975n 0.0 66.025n 1.8 73.975n 1.8 74.025n 0.0 81.975n 0.0 82.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb1i CLA0_b1i 0 pwl(0.000n 0.0 57.975n 0.0 58.025n 1.8 65.975n 1.8 66.025n 0.0 73.975n 0.0 74.025n 1.8 81.975n 1.8 82.025n 0.0)
+Va2i CLA0_a2i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 65.975n 1.8 66.025n 0.0 73.975n 0.0 74.025n 1.8 97.975n 1.8 98.025n 0.0 105.975n 0.0 106.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb2i CLA0_b2i 0 pwl(0.000n 0.0 65.975n 0.0 66.025n 1.8 73.975n 1.8 74.025n 0.0 97.975n 0.0 98.025n 1.8 105.975n 1.8 106.025n 0.0)
+Va3i CLA0_a3i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 57.975n 1.8 58.025n 0.0 65.975n 0.0 66.025n 1.8 97.975n 1.8 98.025n 0.0 105.975n 0.0 106.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb3i CLA0_b3i 0 pwl(0.000n 0.0 57.975n 0.0 58.025n 1.8 65.975n 1.8 66.025n 0.0)
+Va4i CLA1_a0i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 65.975n 1.8 66.025n 0.0 73.975n 0.0 74.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb4i CLA1_b0i 0 pwl(0.000n 0.0 41.975n 0.0 42.025n 1.8 49.975n 1.8 50.025n 0.0 65.975n 0.0 66.025n 1.8 73.975n 1.8 74.025n 0.0 97.975n 0.0 98.025n 1.8 105.975n 1.8 106.025n 0.0)
+Va5i CLA1_a1i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 57.975n 1.8 58.025n 0.0 65.975n 0.0 66.025n 1.8 97.975n 1.8 98.025n 0.0 105.975n 0.0 106.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb5i CLA1_b1i 0 pwl(0.000n 0.0 57.975n 0.0 58.025n 1.8 65.975n 1.8 66.025n 0.0 97.975n 0.0 98.025n 1.8 105.975n 1.8 106.025n 0.0)
+Va6i CLA1_a2i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 65.975n 1.8 66.025n 0.0 81.975n 0.0 82.025n 1.8 97.975n 1.8 98.025n 0.0 105.975n 0.0 106.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb6i CLA1_b2i 0 pwl(0.000n 0.0 65.975n 0.0 66.025n 1.8 81.975n 1.8 82.025n 0.0)
+Va7i CLA1_a3i 0 pwl(0.000n 0.0 17.975n 0.0 18.025n 1.8 57.975n 1.8 58.025n 0.0 65.975n 0.0 66.025n 1.8 73.975n 1.8 74.025n 0.0 81.975n 0.0 82.025n 1.8 89.975n 1.8 90.025n 0.0 105.975n 0.0 106.025n 1.8 121.975n 1.8 122.025n 0.0)
+Vb7i CLA1_b3i 0 pwl(0.000n 0.0 57.975n 0.0 58.025n 1.8 65.975n 1.8 66.025n 0.0 73.975n 0.0 74.025n 1.8 81.975n 1.8 82.025n 0.0)
+Vcini CLA0_cini 0 pwl(0.000n 0.0 25.975n 0.0 26.025n 1.8 33.975n 1.8 34.025n 0.0 57.975n 0.0 58.025n 1.8 65.975n 1.8 66.025n 0.0 73.975n 0.0 74.025n 1.8 81.975n 1.8 82.025n 0.0 89.975n 0.0 90.025n 1.8 97.975n 1.8 98.025n 0.0 105.975n 0.0 106.025n 1.8 113.975n 1.8 114.025n 0.0)
+Vsimd simd 0 0
+* ---- post-layout: extracted netlist drives Vdd!/Gnd!; CLA1 cin flop (unused, output cut) tied low ----
+Vtie CLA1_cini 0 0
+Xmode simd simd_n inv wn={wg}
+Mlp_CLA0_sum0 vdd CLA0_sum0 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA0_sum0 0 CLA0_sum0 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA0_sum1 vdd CLA0_sum1 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA0_sum1 0 CLA0_sum1 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA0_sum2 vdd CLA0_sum2 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA0_sum2 0 CLA0_sum2 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA0_sum3 vdd CLA0_sum3 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA0_sum3 0 CLA0_sum3 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA1_sum0 vdd CLA1_sum0 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA1_sum0 0 CLA1_sum0 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA1_sum1 vdd CLA1_sum1 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA1_sum1 0 CLA1_sum1 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA1_sum2 vdd CLA1_sum2 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA1_sum2 0 CLA1_sum2 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA1_sum3 vdd CLA1_sum3 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA1_sum3 0 CLA1_sum3 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA1_cout vdd CLA1_cout vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA1_cout 0 CLA1_cout 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Mlp_CLA0_cout vdd CLA0_cout vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_CLA0_cout 0 CLA0_cout 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Ve_sum0 e_sum0 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 100.775n 0.0 100.825n 1.8 108.775n 1.8 108.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_sum1 e_sum1 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 108.775n 0.0 108.825n 1.8 116.775n 1.8 116.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_sum2 e_sum2 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 108.775n 0.0 108.825n 1.8 116.775n 1.8 116.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_sum3 e_sum3 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_sum4 e_sum4 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 52.775n 1.8 52.825n 0.0 60.775n 0.0 60.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_sum5 e_sum5 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 52.775n 1.8 52.825n 0.0 60.775n 0.0 60.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_sum6 e_sum6 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 52.775n 1.8 52.825n 0.0 60.775n 0.0 60.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 108.775n 0.0 108.825n 1.8 116.775n 1.8 116.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_sum7 e_sum7 0 pwl(0.000n 0.0 28.775n 0.0 28.825n 1.8 36.775n 1.8 36.825n 0.0 44.775n 0.0 44.825n 1.8 52.775n 1.8 52.825n 0.0 60.775n 0.0 60.825n 1.8 68.775n 1.8 68.825n 0.0 76.775n 0.0 76.825n 1.8 84.775n 1.8 84.825n 0.0 100.775n 0.0 100.825n 1.8 108.775n 1.8 108.825n 0.0 124.775n 0.0 124.825n 1.8 132.775n 1.8 132.825n 0.0)
+Ve_cout e_cout 0 pwl(0.000n 0.0 36.775n 0.0 36.825n 1.8 44.775n 1.8 44.825n 0.0 52.775n 0.0 52.825n 1.8 60.775n 1.8 60.825n 0.0 68.775n 0.0 68.825n 1.8 76.775n 1.8 76.825n 0.0 84.775n 0.0 84.825n 1.8 100.775n 1.8 100.825n 0.0 116.775n 0.0 116.825n 1.8 124.775n 1.8 124.825n 0.0)
+Ve_coutlo e_coutlo 0 pwl(0.000n 0.0 36.775n 0.0 36.825n 1.8 44.775n 1.8 44.825n 0.0 68.775n 0.0 68.825n 1.8 76.775n 1.8 76.825n 0.0 84.775n 0.0 84.825n 1.8 108.775n 1.8 108.825n 0.0 116.775n 0.0 116.825n 1.8 124.775n 1.8 124.825n 0.0)
+Vstb stb 0 pulse(0 1 16.400n 20p 20p 3.200n 8n)
+Berr_sum0 err_sum0 0 V = abs(v(CLA0_sum0)-v(e_sum0))*v(stb)
+Berr_sum1 err_sum1 0 V = abs(v(CLA0_sum1)-v(e_sum1))*v(stb)
+Berr_sum2 err_sum2 0 V = abs(v(CLA0_sum2)-v(e_sum2))*v(stb)
+Berr_sum3 err_sum3 0 V = abs(v(CLA0_sum3)-v(e_sum3))*v(stb)
+Berr_sum4 err_sum4 0 V = abs(v(CLA1_sum0)-v(e_sum4))*v(stb)
+Berr_sum5 err_sum5 0 V = abs(v(CLA1_sum1)-v(e_sum5))*v(stb)
+Berr_sum6 err_sum6 0 V = abs(v(CLA1_sum2)-v(e_sum6))*v(stb)
+Berr_sum7 err_sum7 0 V = abs(v(CLA1_sum3)-v(e_sum7))*v(stb)
+Berr_cout err_cout 0 V = abs(v(CLA1_cout)-v(e_cout))*v(stb)
+Berr_coutlo err_coutlo 0 V = abs(v(CLA0_cout)-v(e_coutlo))*v(stb)
+.tran 5p 144.000n
+.control
+run
+meas tran me_sum0 max v(err_sum0)
+meas tran me_sum1 max v(err_sum1)
+meas tran me_sum2 max v(err_sum2)
+meas tran me_sum3 max v(err_sum3)
+meas tran me_sum4 max v(err_sum4)
+meas tran me_sum5 max v(err_sum5)
+meas tran me_sum6 max v(err_sum6)
+meas tran me_sum7 max v(err_sum7)
+meas tran me_cout max v(err_cout)
+meas tran me_coutlo max v(err_coutlo)
+let emax = me_sum0
+let etmp = me_sum1
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum2
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum3
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum4
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum5
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum6
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_sum7
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_cout
+let emax = (emax + etmp + abs(emax - etmp))/2
+let etmp = me_coutlo
+let emax = (emax + etmp + abs(emax - etmp))/2
+echo ===== Part-II POST-LAYOUT delay+power testbench, simd0 : MAX_ERROR_V = $&emax  (PASS if below 0.3) =====
+* --- tpd : 50% of CLK fall (evaluation starts) -> 50% of the output at the output-DFF D pin ---
+meas tran tpd_s1  trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA0_s1) val=0.9 fall=1 td=28.100n
+meas tran tpd_s2  trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA0_s2) val=0.9 fall=1 td=28.100n
+meas tran tpd_s3  trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA0_s3) val=0.9 fall=1 td=28.100n
+meas tran tpd_s5  trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA1_s1) val=0.9 fall=1 td=28.100n
+meas tran tpd_s6  trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA1_s2) val=0.9 fall=1 td=28.100n
+meas tran tpd_s7  trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA1_s3) val=0.9 fall=1 td=28.100n
+meas tran tpd_cop_hi trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA1_co4) val=0.9 rise=1 td=28.100n
+meas tran tpd_cop_lo trig v(CLA0_clk) val=0.9 fall=1 td=28.100n targ v(CLA1_c0) val=0.9 rise=1 td=28.100n
+* --- project definition : 50% of the rising registered cin (CLA0_c0) -> 50% of the output ---
+meas tran tc0_s1  trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA0_s1) val=0.9 fall=1 td=28.100n
+meas tran tc0_s2  trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA0_s2) val=0.9 fall=1 td=28.100n
+meas tran tc0_s3  trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA0_s3) val=0.9 fall=1 td=28.100n
+meas tran tc0_s5  trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA1_s1) val=0.9 fall=1 td=28.100n
+meas tran tc0_s6  trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA1_s2) val=0.9 fall=1 td=28.100n
+meas tran tc0_s7  trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA1_s3) val=0.9 fall=1 td=28.100n
+meas tran tc0_cop_hi trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA1_co4) val=0.9 rise=1 td=28.100n
+meas tran tc0_cop_lo trig v(CLA0_c0) val=0.9 rise=1 td=27.900n targ v(CLA1_c0) val=0.9 rise=1 td=28.100n
+* --- upper-nibble worst case (vector 4 : A=FF,B=00 -> A=FF,B=10, cin=0): generate at bit 4 ripples through CLA1 ---
+meas tran tpd_hi_s7 trig v(CLA0_clk) val=0.9 fall=1 td=44.100n targ v(CLA1_s3) val=0.9 fall=1 td=44.100n
+meas tran tpd_hi_cout trig v(CLA0_clk) val=0.9 fall=1 td=44.100n targ v(CLA1_co4) val=0.9 rise=1 td=44.100n
+* --- power over 10 full clock cycles : 20.000n .. 100.000n ---
+meas tran iavg avg i(Vdd) from=20.000n to=100.000n
+let pavg_uW = -iavg*1.8*1e6
+echo RESULT_PAVG_uW $&pavg_uW
+echo RESULT tpd_s1_ps  $&tpd_s1
+echo RESULT tpd_s2_ps  $&tpd_s2
+echo RESULT tpd_s3_ps  $&tpd_s3
+echo RESULT tpd_s5_ps  $&tpd_s5
+echo RESULT tpd_s6_ps  $&tpd_s6
+echo RESULT tpd_s7_ps  $&tpd_s7
+echo RESULT tpd_cop_hi $&tpd_cop_hi
+echo RESULT tpd_cop_lo $&tpd_cop_lo
+echo RESULT_MAXERR $&emax
+* ================= SUMMARY (all values in ps) =================
+let tpd_lo = tpd_s1
+let tx = tpd_s2
+let tpd_lo = (tpd_lo + tx + abs(tpd_lo - tx))/2
+let tx = tpd_s3
+let tpd_lo = (tpd_lo + tx + abs(tpd_lo - tx))/2
+let tx = tpd_cop_lo
+let tpd_lo = (tpd_lo + tx + abs(tpd_lo - tx))/2
+let tpd_hi = tpd_s5
+let tx = tpd_s6
+let tpd_hi = (tpd_hi + tx + abs(tpd_hi - tx))/2
+let tx = tpd_s7
+let tpd_hi = (tpd_hi + tx + abs(tpd_hi - tx))/2
+let tx = tpd_cop_hi
+let tpd_hi = (tpd_hi + tx + abs(tpd_hi - tx))/2
+let tx = tpd_hi_s7
+let tpd_hi = (tpd_hi + tx + abs(tpd_hi - tx))/2
+let tx = tpd_hi_cout
+let tpd_hi = (tpd_hi + tx + abs(tpd_hi - tx))/2
+let tpd_max = tpd_lo
+let tx = tpd_hi
+let tpd_max = (tpd_max + tx + abs(tpd_max - tx))/2
+let tc0_max = tc0_s1
+let tx = tc0_s2
+let tc0_max = (tc0_max + tx + abs(tc0_max - tx))/2
+let tx = tc0_s3
+let tc0_max = (tc0_max + tx + abs(tc0_max - tx))/2
+let tx = tc0_s5
+let tc0_max = (tc0_max + tx + abs(tc0_max - tx))/2
+let tx = tc0_s6
+let tc0_max = (tc0_max + tx + abs(tc0_max - tx))/2
+let tx = tc0_s7
+let tc0_max = (tc0_max + tx + abs(tc0_max - tx))/2
+let tx = tc0_cop_lo
+let tc0_max = (tc0_max + tx + abs(tc0_max - tx))/2
+let tx = tc0_cop_hi
+let tc0_max = (tc0_max + tx + abs(tc0_max - tx))/2
+let tpd_lo_ps = tpd_lo*1e12
+let tpd_hi_ps = tpd_hi*1e12
+let tpd_max_ps = tpd_max*1e12
+let tc0_max_ps = tc0_max*1e12
+let tpd_s7_ps = tpd_s7*1e12
+let tc0_s7_ps = tc0_s7*1e12
+echo
+echo ############################################################
+echo   POST-LAYOUT worst-case propagation delay : SIMD_MODE = 0 (8-bit adder)
+echo   reference: 50 percent of CLK falling edge to 50 percent of the output
+echo   lower nibble (S0-S3, C4) : $&tpd_lo_ps ps
+echo   upper nibble (S4-S7, C8) : $&tpd_hi_ps ps
+echo   S7 (most significant sum) : $&tpd_s7_ps ps
+echo   S7 measured from rising C0 : $&tc0_s7_ps ps
+echo   ====  tpd,max = $&tpd_max_ps ps  ====
+echo   tpd,max measured from rising C0 (includes precharge wait) : $&tc0_max_ps ps
+echo   average power over 10 cycles : $&pavg_uW uW
+echo ############################################################
+set curplottitle="dhruv_thakur_2025102025_2_3_simd0_delay_inputs"
+plot v(CLA0_clk) v(CLA0_a0i)+2 v(CLA1_a3i)+4 v(CLA0_b0i)+6 v(CLA1_b3i)+8 v(CLA0_cini)+10 v(simd)+12
+set curplottitle="dhruv_thakur_2025102025_2_3_simd0_delay_outputs"
+plot v(CLA0_clk) v(CLA0_sum0)+2 v(CLA0_sum3)+4 v(CLA1_sum0)+6 v(CLA1_sum3)+8 v(CLA0_cout)+10 v(CLA1_cout)+12
+set curplottitle="dhruv_thakur_2025102025_2_3_simd0_delay_internal"
+plot v(CLA0_clk) v(CLA0_c0)+2 v(CLA1_c0)+4 v(CLA1_c0)+6 v(CLA1_co4)+8 v(CLA0_s3)+10 v(CLA1_s3)+12
+.endc
+.end

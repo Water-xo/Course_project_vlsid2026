@@ -1,0 +1,34 @@
+[*]
+[*] GTKWave Analyzer v3.3.100 (w)1999-2019 BSI
+[*] Wed Nov 11 17:50:21 2026
+[*]
+[dumpfile] "C:\Users\palak\OneDrive\Desktop\projects sem2_1\VLSI_1_12\part3\CLA_tb.vcd"
+[savefile] "C:\Users\palak\OneDrive\Desktop\projects sem2_1\VLSI_1_12\part3\CLA.gtkw"
+[timestart] 85130
+[size] 1151 600
+[pos] -1 -1
+*-14.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] CLA_tb.
+[sst_width] 211
+[signals_width] 158
+[sst_expanded] 1
+[sst_vpaned_height] 154
+@28
+CLA_tb.clk
+@200
+-
+@820
+CLA_tb.test_name[223:0]
+@200
+-
+@28
+CLA_tb.a[3:0]
+CLA_tb.b[3:0]
+CLA_tb.cin
+@200
+-
+@28
+CLA_tb.sum[3:0]
+CLA_tb.cout
+[pattern_trace] 1
+[pattern_trace] 0

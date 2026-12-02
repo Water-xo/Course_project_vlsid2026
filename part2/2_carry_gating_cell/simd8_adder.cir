@@ -1,0 +1,152 @@
+* simd8_adder.cir : Part-II building blocks (uses cla_cells.lib = your verified cells, copied verbatim from tb_cla_full.cir)
+*   carry_gate : c_out = c_in AND (NOT simd)          (NAND2 + INV, same topology as your gen_g cell)
+*   cla4_core  : P/G + 4 domino carry cells + 4 sum XORs + own CLK-bar buffer chain  (identical to the middle of tb_cla_full.cir)
+*   simd8      : input DFFs -> CLA0 -> carry_gate -> CLA1 -> output DFFs -> 20L/10L load inverters
+*   base8      : same as simd8 but CLA0.cout wired DIRECTLY to CLA1.cin (baseline for the penalty study)
+.include cla_cells.lib
+.param wk1=0.9u
+.param wk2=2.7u
+.param wk3=7.2u
+.param wg=0.9u
+
+* ---------------- carry-gating cell : cg = ci & ~simd ----------------
+* simd_b = INV(simd) (static control, off the critical path) ; cg = AND2(ci, simd_b) = your gen_g cell (NAND2 3W/2W + INV 4W/2W)
+* -> the layout re-uses the verified gen_g geometry for the AND2, so schematic and layout sizes are identical
+.subckt carry_gate ci simd cg wg=0.9u
+Xi simd simd_b inv wn={wg}
+Xg ci simd_b cg gen_g
+.ends carry_gate
+
+* ---------------- 4-bit CLA core (no registers) ----------------
+.subckt cla4_core a0 a1 a2 a3 b0 b1 b2 b3 c0 clk s0 s1 s2 s3 co4
+Xk1 clk kb1 inv wn={wk1}
+Xk2 kb1 kb2 inv wn={wk2}
+Xk3 kb2 clkb inv wn={wk3}
+Xg0 a0 b0 g0 gen_g
+Xp0 a0 b0 p0 gen_p
+Xg1 a1 b1 g1 gen_g
+Xp1 a1 b1 p1 gen_p
+Xg2 a2 b2 g2 gen_g
+Xp2 a2 b2 p2 gen_p
+Xg3 a3 b3 g3 gen_g
+Xp3 a3 b3 p3 gen_p
+Xc1 p0 g0 c0 clkb co1 carry1
+Xc2 p1 p0 g1 g0 c0 clkb co2 carry2
+Xc3 p2 p1 p0 g2 g1 g0 c0 clkb co3 carry3
+Xc4 p3 p2 p1 p0 g3 g2 g1 g0 c0 clkb co4 carry4
+Xs0 p0 c0 s0 sum_xor
+Xs1 p1 co1 s1 sum_xor
+Xs2 p2 co2 s2 sum_xor
+Xs3 p3 co3 s3 sum_xor
+.ends cla4_core
+
+* ---------------- simd8 ----------------
+* probe ports: sp0..sp7 = sums at output-DFF D pins, cop_lo/cop_hi = CLA0/CLA1 carry-out, c0a = registered cin, c1g = carry entering CLA1
+.subckt simd8 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin simd clk sum0 sum1 sum2 sum3 sum4 sum5 sum6 sum7 cout coutlo sp0 sp1 sp2 sp3 sp4 sp5 sp6 sp7 cop_hi cop_lo c0a c1g
+Xda0 a0 clk ar0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb0 b0 clk br0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda1 a1 clk ar1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb1 b1 clk br1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda2 a2 clk ar2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb2 b2 clk br2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda3 a3 clk ar3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb3 b3 clk br3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda4 a4 clk ar4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb4 b4 clk br4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda5 a5 clk ar5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb5 b5 clk br5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda6 a6 clk ar6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb6 b6 clk br6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda7 a7 clk ar7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb7 b7 clk br7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdc cin clk c0a dff wu={wbase} wo={wbase} wq={2*wbase}
+Xcla0 ar0 ar1 ar2 ar3 br0 br1 br2 br3 c0a clk sp0 sp1 sp2 sp3 cop_lo cla4_core
+Xgate cop_lo simd c1g carry_gate wg={wg}
+Xcla1 ar4 ar5 ar6 ar7 br4 br5 br6 br7 c1g clk sp4 sp5 sp6 sp7 cop_hi cla4_core
+Xq_sum0 sp0 clk sum0 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum0 vdd sum0 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum0 0 sum0 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum1 sp1 clk sum1 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum1 vdd sum1 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum1 0 sum1 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum2 sp2 clk sum2 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum2 vdd sum2 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum2 0 sum2 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum3 sp3 clk sum3 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum3 vdd sum3 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum3 0 sum3 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum4 sp4 clk sum4 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum4 vdd sum4 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum4 0 sum4 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum5 sp5 clk sum5 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum5 vdd sum5 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum5 0 sum5 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum6 sp6 clk sum6 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum6 vdd sum6 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum6 0 sum6 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum7 sp7 clk sum7 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum7 vdd sum7 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum7 0 sum7 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_cout cop_hi clk cout dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_cout vdd cout vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_cout 0 cout 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_coutlo cop_lo clk coutlo dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_coutlo vdd coutlo vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_coutlo 0 coutlo 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+.ends simd8
+
+* ---------------- base8 ----------------
+* probe ports: sp0..sp7 = sums at output-DFF D pins, cop_lo/cop_hi = CLA0/CLA1 carry-out, c0a = registered cin, c1g = carry entering CLA1
+.subckt base8 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin clk sum0 sum1 sum2 sum3 sum4 sum5 sum6 sum7 cout coutlo sp0 sp1 sp2 sp3 sp4 sp5 sp6 sp7 cop_hi cop_lo c0a c1g
+Xda0 a0 clk ar0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb0 b0 clk br0 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda1 a1 clk ar1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb1 b1 clk br1 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda2 a2 clk ar2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb2 b2 clk br2 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda3 a3 clk ar3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb3 b3 clk br3 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda4 a4 clk ar4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb4 b4 clk br4 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda5 a5 clk ar5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb5 b5 clk br5 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda6 a6 clk ar6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb6 b6 clk br6 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xda7 a7 clk ar7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdb7 b7 clk br7 dff wu={wbase} wo={wbase} wq={2*wbase}
+Xdc cin clk c0a dff wu={wbase} wo={wbase} wq={2*wbase}
+Xcla0 ar0 ar1 ar2 ar3 br0 br1 br2 br3 c0a clk sp0 sp1 sp2 sp3 cop_lo cla4_core
+* baseline: direct wire (zero-resistance short) from CLA0 carry-out to CLA1 carry-in
+Rdir cop_lo c1g 1m
+Xcla1 ar4 ar5 ar6 ar7 br4 br5 br6 br7 c1g clk sp4 sp5 sp6 sp7 cop_hi cla4_core
+Xq_sum0 sp0 clk sum0 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum0 vdd sum0 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum0 0 sum0 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum1 sp1 clk sum1 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum1 vdd sum1 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum1 0 sum1 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum2 sp2 clk sum2 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum2 vdd sum2 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum2 0 sum2 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum3 sp3 clk sum3 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum3 vdd sum3 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum3 0 sum3 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum4 sp4 clk sum4 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum4 vdd sum4 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum4 0 sum4 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum5 sp5 clk sum5 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum5 vdd sum5 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum5 0 sum5 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum6 sp6 clk sum6 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum6 vdd sum6 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum6 0 sum6 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_sum7 sp7 clk sum7 dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_sum7 vdd sum7 vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_sum7 0 sum7 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_cout cop_hi clk cout dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_cout vdd cout vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_cout 0 cout 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+Xq_coutlo cop_lo clk coutlo dff wu={wbase} wo={wbase} wq={wbase/2}
+Mlp_coutlo vdd coutlo vdd vdd CMOSP W={1.8e-6} L={Lc} AD={(1.8e-6)*ldif} AS={(1.8e-6)*ldif} PD={2*((1.8e-6)+ldif)} PS={2*((1.8e-6)+ldif)}
+Mln_coutlo 0 coutlo 0 0 CMOSN W={0.9e-6} L={Lc} AD={(0.9e-6)*ldif} AS={(0.9e-6)*ldif} PD={2*((0.9e-6)+ldif)} PS={2*((0.9e-6)+ldif)}
+.ends base8

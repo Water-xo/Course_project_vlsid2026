@@ -1,0 +1,35 @@
+[*]
+[*] GTKWave Analyzer v3.3.100 (w)1999-2019 BSI
+[*] Wed Nov 11 17:55:27 2026
+[*]
+[dumpfile] "C:\Users\palak\OneDrive\Desktop\projects sem2_1\VLSI_1_12\part3\SIMD_tb.vcd"
+[savefile] "C:\Users\palak\OneDrive\Desktop\projects sem2_1\VLSI_1_12\part3\SIMD.gtkw"
+[timestart] 132550
+[size] 1000 600
+[pos] -1 -1
+*-13.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 211
+[signals_width] 102
+[sst_expanded] 1
+[sst_vpaned_height] 154
+@28
+SIMD_tb.clk
+@200
+-
+@28
+SIMD_tb.SIMD_MODE
+@200
+-
+@28
+SIMD_tb.a[7:0]
+SIMD_tb.b[7:0]
+SIMD_tb.cin0
+SIMD_tb.cin1
+@200
+-
+@28
+SIMD_tb.sum[7:0]
+SIMD_tb.cout0
+SIMD_tb.cout1
+[pattern_trace] 1
+[pattern_trace] 0

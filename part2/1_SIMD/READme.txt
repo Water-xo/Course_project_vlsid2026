@@ -1,0 +1,1 @@
+"simd8_adder" the netlist for the simd uses "cla_cell.lib" which have the cla circuit from previous 

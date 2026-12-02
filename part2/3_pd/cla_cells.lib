@@ -1,0 +1,107 @@
+* ---- cells (embedded, copied from your block testbenches) ----
+.global vdd
+.param Lc=0.18u
+.param ldif=0.45u
+.subckt inv in out wn=0.9u
+Mp out in vdd vdd CMOSP W={2*wn} L={Lc} AD={(2*wn)*ldif} AS={(2*wn)*ldif} PD={2*((2*wn)+ldif)} PS={2*((2*wn)+ldif)}
+Mn out in 0 0 CMOSN W={wn} L={Lc} AD={(wn)*ldif} AS={(wn)*ldif} PD={2*((wn)+ldif)} PS={2*((wn)+ldif)}
+.ends inv
+.subckt fork x xt xb wa=1.8u wb=0.9u
+Xa x m inv wn={wa}
+Xb m xt inv wn={wb}
+Xc x xb inv wn={wa}
+.ends fork
+.subckt dff d clk q wu=0.9u wo=0.9u wq=0.9u
+Mp1a a1 d vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mp1b x clk a1 vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn1 x d 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp2 y clk vdd vdd CMOSP W={2*wu} L={Lc} AD={(2*wu)*ldif} AS={(2*wu)*ldif} PD={2*((2*wu)+ldif)} PS={2*((2*wu)+ldif)}
+Mn2a y x b1 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mn2b b1 clk 0 0 CMOSN W={wu} L={Lc} AD={(wu)*ldif} AS={(wu)*ldif} PD={2*((wu)+ldif)} PS={2*((wu)+ldif)}
+Mp3 qb y vdd vdd CMOSP W={2*wo} L={Lc} AD={(2*wo)*ldif} AS={(2*wo)*ldif} PD={2*((2*wo)+ldif)} PS={2*((2*wo)+ldif)}
+Mn3a qb y s3 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mn3b s3 clk 0 0 CMOSN W={wo} L={Lc} AD={(wo)*ldif} AS={(wo)*ldif} PD={2*((wo)+ldif)} PS={2*((wo)+ldif)}
+Mqp q qb vdd vdd CMOSP W={2*wq} L={Lc} AD={(2*wq)*ldif} AS={(2*wq)*ldif} PD={2*((2*wq)+ldif)} PS={2*((2*wq)+ldif)}
+Mqn q qb 0 0 CMOSN W={wq} L={Lc} AD={(wq)*ldif} AS={(wq)*ldif} PD={2*((wq)+ldif)} PS={2*((wq)+ldif)}
+.ends dff
+.subckt gen_g a b g
+Mp1 nd a vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mp2 nd b vdd vdd CMOSP W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mn1 nd a mid 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mn2 mid b 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mip g nd vdd vdd CMOSP W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Min g nd 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+.ends gen_g
+.subckt gen_p a b p
+* Fork(2) on A -> af, afb ; Fork(1) on B -> bf, bfb  (both 4W/2W then 2W/W)
+Xfa a af afb fork wa={2*wbase} wb={wbase}
+Xfb b bf bfb fork wa={2*wbase} wb={wbase}
+Mpa bf af x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mpb bfb afb x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mip p x vdd vdd CMOSP W={6*wbase} L={Lc} AD={(6*wbase)*ldif} AS={(6*wbase)*ldif} PD={2*((6*wbase)+ldif)} PS={2*((6*wbase)+ldif)}
+Min p x 0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mkp x p vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+.ends gen_p
+.subckt sum_xor p c s
+* Fork(1) on P (4W/2W, 4W/2W) -> pt, pb ; Fork(2) on C (4W/2W, 2W/W) -> ct, cb
+Xfp p pt pb fork wa={2*wbase} wb={2*wbase}
+Xfc c ct cb fork wa={2*wbase} wb={wbase}
+Mpa pt ct x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mpb pb cb x 0 CMOSN W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Mip s x vdd vdd CMOSP W={4*wbase} L={Lc} AD={(4*wbase)*ldif} AS={(4*wbase)*ldif} PD={2*((4*wbase)+ldif)} PS={2*((4*wbase)+ldif)}
+Min s x 0 0 CMOSN W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mkp x s vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+.ends sum_xor
+.subckt carry1 p0 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp0 dn p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 dn g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry1
+.subckt carry2 p1 p0 g1 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp1 dn p1 n1 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg1 dn g1 ft 0 CMOSN W={1*wbase} L={Lc} AD={(1*wbase)*ldif} AS={(1*wbase)*ldif} PD={2*((1*wbase)+ldif)} PS={2*((1*wbase)+ldif)}
+Mp0 n1 p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 n1 g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry2
+.subckt carry3 p2 p1 p0 g2 g1 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp2 dn p2 n2 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg2 dn g2 ft 0 CMOSN W={0.75*wbase} L={Lc} AD={(0.75*wbase)*ldif} AS={(0.75*wbase)*ldif} PD={2*((0.75*wbase)+ldif)} PS={2*((0.75*wbase)+ldif)}
+Mp1 n2 p1 n1 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg1 n2 g1 ft 0 CMOSN W={1*wbase} L={Lc} AD={(1*wbase)*ldif} AS={(1*wbase)*ldif} PD={2*((1*wbase)+ldif)} PS={2*((1*wbase)+ldif)}
+Mp0 n1 p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 n1 g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry3
+.subckt carry4 p3 p2 p1 p0 g3 g2 g1 g0 c0 phib co
+Mpc dn phib vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Mp3 dn p3 n3 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg3 dn g3 ft 0 CMOSN W={0.6*wbase} L={Lc} AD={(0.6*wbase)*ldif} AS={(0.6*wbase)*ldif} PD={2*((0.6*wbase)+ldif)} PS={2*((0.6*wbase)+ldif)}
+Mp2 n3 p2 n2 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg2 n3 g2 ft 0 CMOSN W={0.75*wbase} L={Lc} AD={(0.75*wbase)*ldif} AS={(0.75*wbase)*ldif} PD={2*((0.75*wbase)+ldif)} PS={2*((0.75*wbase)+ldif)}
+Mp1 n2 p1 n1 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg1 n2 g1 ft 0 CMOSN W={1*wbase} L={Lc} AD={(1*wbase)*ldif} AS={(1*wbase)*ldif} PD={2*((1*wbase)+ldif)} PS={2*((1*wbase)+ldif)}
+Mp0 n1 p0 n0 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mg0 n1 g0 ft 0 CMOSN W={1.5*wbase} L={Lc} AD={(1.5*wbase)*ldif} AS={(1.5*wbase)*ldif} PD={2*((1.5*wbase)+ldif)} PS={2*((1.5*wbase)+ldif)}
+Mc0 n0 c0 ft 0 CMOSN W={3*wbase} L={Lc} AD={(3*wbase)*ldif} AS={(3*wbase)*ldif} PD={2*((3*wbase)+ldif)} PS={2*((3*wbase)+ldif)}
+Mft ft phib 0 0 CMOSN W={8*wbase} L={Lc} AD={(8*wbase)*ldif} AS={(8*wbase)*ldif} PD={2*((8*wbase)+ldif)} PS={2*((8*wbase)+ldif)}
+Mkp dn co vdd vdd CMOSP W={0.3*wbase} L={Lc} AD={(0.3*wbase)*ldif} AS={(0.3*wbase)*ldif} PD={2*((0.3*wbase)+ldif)} PS={2*((0.3*wbase)+ldif)}
+Mip co dn vdd vdd CMOSP W={2*wbase} L={Lc} AD={(2*wbase)*ldif} AS={(2*wbase)*ldif} PD={2*((2*wbase)+ldif)} PS={2*((2*wbase)+ldif)}
+Min co dn 0 0 CMOSN W={wbase} L={Lc} AD={(wbase)*ldif} AS={(wbase)*ldif} PD={2*((wbase)+ldif)} PS={2*((wbase)+ldif)}
+.ends carry4
+* ---- end of cells ----

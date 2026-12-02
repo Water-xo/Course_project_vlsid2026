@@ -1,0 +1,26 @@
+* tb_carry_gate.cir : stand-alone test of the carry-gating cell  cg = ci AND (NOT simd)   (Part-II.2 schematic verification)
+.include TSMC_180nm.txt
+.include simd8_adder.cir
+Vdd vdd 0 1.8
+.param wbase=0.9u
+* truth table walk (2 ns per step): (ci,simd) = 00 10 11 01 10 00 ; 50 ps edges
+Vci   ci   0 pwl(0 0 2n 0 2.05n 1.8 4n 1.8 6n 1.8 8n 1.8 8.05n 0 10n 0 10.05n 1.8 12n 1.8)
+Vsimd simd 0 pwl(0 0 4n 0 4.05n 1.8 6n 1.8 6.05n 0 8n 0 12n 0)
+Xdut ci simd cg carry_gate wg={wbase}
+* load = what the gated carry drives in CLA1: 4 NMOS stack inputs (3W each) + sum-XOR fork  ~ 2 unit inverters of 4W/2W
+Xl1 cg l1 inv wn={4*wbase}
+Xl2 cg l2 inv wn={4*wbase}
+.tran 5p 14n
+.control
+run
+meas tran tpLH trig v(ci) val=0.9 rise=1 targ v(cg) val=0.9 rise=1
+meas tran tpHL trig v(ci) val=0.9 fall=1 td=9n targ v(cg) val=0.9 fall=1 td=9n
+meas tran v_c00 find v(cg) at=1.9n
+meas tran v_c10 find v(cg) at=3.9n
+meas tran v_c11 find v(cg) at=5.9n
+meas tran v_c01 find v(cg) at=7.9n
+echo "expected: cg = 0, 1.8, 0, 0 for (ci,simd) = 00,10,11,01 -> v_c00 v_c10 v_c11 v_c01 above"
+set curplottitle="dhruv_thakur_2025102025_carry_gate_truth_table"
+plot v(ci) v(simd)+2 v(cg)+4
+.endc
+.end

@@ -1,0 +1,1 @@
+"cla_cells.lib" and "simd8_base.spice" are used in the files inside 
